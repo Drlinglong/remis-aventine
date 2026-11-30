@@ -7,21 +7,33 @@
 [![CI](https://github.com/Drlinglong/remis-aventine/actions/workflows/ci.yml/badge.svg)](https://github.com/Drlinglong/remis-aventine/actions/workflows/ci.yml)
 [![License: AGPL-3.0](https://img.shields.io/badge/License-AGPL_v3-blue.svg)](LICENSE)
 
-**A reproducible evaluation ground for translation recipes, born from
+**A public, versioned benchmark for AI translation recipes, built from
 [Remis](https://github.com/Drlinglong/Remis).**
 
 Aventine evaluates complete translation pipelines, not isolated model names. A recipe may include
 a provider, model revision, prompts, decoding settings, context, glossary handling,
 post-processing, repair, and optional deterministic validators.
 
-> Status: pre-alpha. The repository provides versioned recipe, run-result, and judge contracts;
-> deterministic calibration summaries; a reproducible 48-case multilingual calibration pack;
-> bounded DeepSeek V4 Pro, xAI Grok 4.5, and Google-hosted Gemma 4 judge adapters; synthetic
-> fixtures; bounded `mt-metrics-eval` MQM and ACES/SPAN-ACES adapters; a read-only Remis
-> result adapter; hard-veto-aware Remis pairwise/repair-restraint reports; and isolated,
-> schema-bound MetricX-24/xCOMET baselines with gold/judge/metric alignment reports. A recorded
-> four-recipe Remis pilot now exercises the complete compatibility and evaluation path.
-> It does not yet execute a full Aventine-native recipe benchmark.
+[Live leaderboard](https://drlinglong.github.io/Remis/aventine/) ·
+[Scoring guide (中文)](docs/zh/developer/benchmark_scoring_quick_reference.md) ·
+[Public result JSON](web/public/data)
+
+## Published benchmark
+
+The v0.3 leaderboard covers Simplified Chinese → English and English → Simplified Chinese.
+As of 25 November 2026, the combined catalog contains 28 models, including the original
+17-model snapshot and subsequent fixed-anchor results. The latest round adds GPT-6.2 Sol,
+GPT-6.1 Terra, and GPT-6.2 Astra, each run through the OpenAI Responses API at medium
+reasoning effort on the same frozen bilingual exam.
+
+Each direction combines 60% soft preference and 40% hard reliability. The bilingual score
+weights both directions equally. Rows retain their evaluation version and judging coverage.
+Cross-version rankings are exploratory. Generation cost estimates are labeled in the
+leaderboard and cost charts. Judging costs are reported separately.
+
+[Latest round and judge routes (中文)](docs/zh-en-fixed-anchor-panel-20261125.md) ·
+[Latest result JSON](web/public/data/v03-zh-en-anchors-20261125.json) ·
+[OpenAI generation cost accounting (中文)](docs/zh/developer/openai-generation-cost-estimates.md)
 
 ## Why Aventine?
 
@@ -54,10 +66,13 @@ replace project-specific frozen benchmarks or user preference data.
 
 ## Quick start
 
+Use Python 3.11 or later. In a POSIX shell:
+
 ```bash
 git clone https://github.com/Drlinglong/remis-aventine.git
 cd remis-aventine
-python -m venv .venv
+python3 -m venv .venv
+source .venv/bin/activate
 python -m pip install -e ".[dev]"
 
 aventine doctor --json
@@ -66,8 +81,9 @@ aventine summarize-calibration examples/calibration/fake-mqm-v1.json --json
 pytest --cov
 ```
 
-On PowerShell, activate the environment with `.venv\Scripts\Activate.ps1` if desired. Activation is
-optional when invoking the environment's Python directly.
+In PowerShell, create the environment with `py -3 -m venv .venv` and activate it with
+`.venv\Scripts\Activate.ps1`. You can also invoke `.venv\Scripts\python.exe` and
+`.venv\Scripts\aventine.exe` directly.
 
 ## CLI
 
@@ -80,6 +96,10 @@ aventine summarize-calibration PATH [--json]
 aventine adapt-remis-result INPUT OUTPUT [--recipe-id ID] [--json]
 aventine build-remis-pairwise-pack LEFT_RUN RIGHT_RUN OUTPUT [--json]
 aventine report-remis-pairwise INPUT OUTPUT_JSON OUTPUT_MARKDOWN [--json]
+aventine build-pilot-aggregate MANIFEST OUTPUT_JSON OUTPUT_MARKDOWN [--json]
+aventine build-v03-leaderboard MANIFEST OUTPUT [--json]
+aventine estimate-v03-campaign --contestants N
+  [--topology full-round-robin|single-anchor|double-anchor] [--json]
 aventine build-calibration-pack SOURCE_ROOT OUTPUT [--remis-fixture PATH] [--json]
 aventine build-mtme-mqm-pack TEST_SET LANGUAGE_PAIR RATING_SET DATASET_REVISION OUTPUT
   [--data-root PATH] [--limit N] [--system NAME] [--json]
@@ -180,14 +200,14 @@ in Aventine core so the dependency can be inverted gradually when those boundari
 
 ## Scope
 
-Initial suites:
+Evaluation suites:
 
 - `mqm`: calibrate severe-error detection against professional MQM annotations.
 - `aces`: test whether a judge detects fluent but meaningfully wrong translations.
 - `remis`: compare real game-localization recipes, including translation and repair tracks.
 
-Optional baselines include MetricX-24 and xCOMET. Aventine is CLI-first; no graphical
-interface is planned for the initial releases.
+Optional metric baselines include MetricX-24 and xCOMET. The CLI handles evaluation and
+artifact generation. The website provides a read-only explorer for published results.
 
 ## Non-goals
 
@@ -207,8 +227,11 @@ tool for regression testing translation recipes.**
 - [中文开发者文档：mt-metrics-eval / WMT MQM adapter](docs/zh/developer/mt_metrics_eval_adapter.md)
 - [中文开发者文档：ACES / SPAN-ACES adapter](docs/zh/developer/aces_adapter.md)
 - [中文开发者文档：MetricX / xCOMET 隔离 runtime](docs/zh/developer/external_metric_runtimes.md)
-- [Judge provider 三方对照](docs/zh/developer/judge_provider_comparison_2026-07-15.md)
-- [首届 Remis recipe pilot](docs/zh/developer/first_remis_tournament_2026-07-16.md)
+- [固定锚点评测与裁判配置（2026-09-25）](docs/zh-en-fixed-anchor-panel-20260925.md)
+- [10 月增量评测与裁判路由（2026-10-09）](docs/zh-en-fixed-anchor-panel-20261009.md)
+- [本地模型评测（2026-10-01）](docs/local-model-evaluation-2026-10-01.md)
+- [项目历史 · 首届四配方 Remis 试点](docs/zh/developer/first_remis_tournament_2026-07-16.md)
+- [Web development and deployment](web/README.md)
 - [Contributing](CONTRIBUTING.md)
 - [Security policy](SECURITY.md)
 

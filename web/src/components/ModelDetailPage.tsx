@@ -6,6 +6,7 @@ import type { ZhEnMeasure, ZhEnPreviewArtifact, ZhEnPreviewProfile } from '../ty
 import { VendorLogo } from './VendorLogo';
 import { modelDetailHref } from '../data/modelDetailUrl';
 import { executionSettings, reasoningLabel } from '../data/executionSettings';
+import { NOVEMBER_REPORT, NOVEMBER_SCORE_VERSION, OPENAI_COST_METHOD } from '../data/zhEnSource';
 
 function aggregate(profile: ZhEnPreviewProfile, kind: 'soft' | 'hard'): ZhEnMeasure {
   const values = Object.values(profile.directions).map((direction) => direction[kind]);
@@ -78,6 +79,13 @@ export function ModelDetailPage({
           : `${settings.generation.calls} calls / ${settings.generation.entries} translations; raw contract passed ${settings.generation.raw_contract_pass}/${settings.generation.calls}, after existing parsing and normalization ${settings.generation.final_contract_pass}/${settings.generation.calls}; empty responses ${settings.generation.empty_responses}.`}</p>
       </section>}
       <p className="manifest-disclosure">{locale === 'zh-CN' ? '推理设置来自该次运行身份记录。“默认配置”表示本次请求未显式设置推理参数，不代表关闭推理；供应商默认的具体强度未记录。' : 'Reasoning settings come from this execution identity. “Default” means the request omitted explicit reasoning controls, not that reasoning was disabled; the provider’s default effort was not recorded.'} <a href={`${import.meta.env.BASE_URL}data/v03-execution-settings.json`}>{locale === 'zh-CN' ? '查看参数记录' : 'Execution settings'}</a></p>
+      {artifact.score_version === NOVEMBER_SCORE_VERSION && settings?.provider === 'openai' && <section className="manifest-note">
+        <strong>{locale === 'zh-CN' ? '11 月固定锚点评测' : 'November fixed-anchor round'}</strong>
+        <p>{locale === 'zh-CN'
+          ? '通过 OpenAI Responses API 直连运行。生成费用按请求的 token 用量与 Standard 费率估算，裁判费用在本轮报告中单独列出。'
+          : 'Generation ran through the OpenAI Responses API. Generation cost is estimated from request token usage at Standard rates. The round report lists judging fees separately.'}</p>
+        <p><a href={NOVEMBER_REPORT}>{locale === 'zh-CN' ? '本轮结果与裁判路线' : 'Round results and judge routes'}</a> · <a href={OPENAI_COST_METHOD}>{locale === 'zh-CN' ? '生成费用估算方法' : 'Generation cost method'}</a></p>
+      </section>}
       {artifact.score_version === 'v0.3-zh-en-anchors-20261009-v1' && <section className="manifest-note">
         <strong>{locale === 'zh-CN' ? '本轮裁判与路由' : 'Judges and routes for this run'}</strong>
         <p>{profile.model_id.startsWith('anthropic/') ? (locale === 'zh-CN' ? '主审：GPT-6 Luna（high）＋DeepSeek V4.1 Flash（high）；缺失或分歧时由 Gemini 3.8 Flash（medium）补裁。' : 'Primary: GPT-6 Luna (high) + DeepSeek V4.1 Flash (high); Gemini 3.8 Flash (medium) handles missing or disputed votes.') : (locale === 'zh-CN' ? '裁判：DeepSeek V4.1 Flash（high）＋Gemini 3.8 Flash（medium）。Luna 同家族回避；MiMo 无通过速度预检的路由，启用 Gemini。' : 'Judges: DeepSeek V4.1 Flash (high) + Gemini 3.8 Flash (medium). Luna recuses by family; Gemini replaces MiMo because no tested MiMo route qualified.')}</p>

@@ -1,32 +1,28 @@
-# React + TypeScript + Vite
+# Aventine web
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+The React and TypeScript site displays the published Simplified Chinese ↔ English benchmark.
+The live site is linked from the [project README](../README.md).
 
-Currently, two official plugins are available:
+## Local development
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+Use Node.js 20.19+ in the 20.x line or Node.js 22.12+.
 
-## React Compiler
-
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the Oxlint configuration
-
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `oxlint-tsgolint` and editing `.oxlintrc.json`:
-
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
+```sh
+cd web
+npm ci
+npm run dev
 ```
 
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+Run `npm run lint` and `npm test` to check changes. Run `npm run build` to generate
+`dist/`, including the public schemas, and `npm run preview` to serve that build locally.
+
+## Public data
+
+[`public/data/`](public/data) contains the original `v03-zh-en-results.json` snapshot,
+dated `v03-zh-en-anchors-*.json` result files, and execution settings. The site combines
+the snapshots into a model catalog. Each row keeps its scoring version and source commit.
+The [result schema](../src/remis_aventine/schemas/v03-zh-en-public-result.schema.json)
+defines the published result format.
+
+GitHub Pages deploys `web/dist` through the [deploy workflow](../.github/workflows/deploy-pages.yml)
+when relevant changes land on `main`. The workflow also supports manual runs.

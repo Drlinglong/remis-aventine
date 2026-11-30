@@ -1,6 +1,28 @@
 import type { ChangelogItem } from '../types/benchmark';
+import { NOVEMBER_REPORT } from './zhEnSource';
 
 export const CHANGELOG_DATA: ChangelogItem[] = [
+  {
+    id: 'ch-2026-11-25-gpt-fixed-anchors',
+    date: '25 Nov 2026',
+    title: 'Three GPT models join the fixed-anchor leaderboard',
+    category: 'Tournaments',
+    summary: 'GPT-6.2 Sol, GPT-6.1 Terra, and GPT-6.2 Astra bring the bilingual catalog to 28 models.',
+    highlights: [
+      'All three used the OpenAI Responses API at medium reasoning effort on the same frozen exam. Each completed 44 generation calls covering 76 translation entries.',
+      'The cost ranking and Pareto chart include generation estimates based on token usage and cache pricing. The round report lists judging fees separately.',
+    ],
+    link: NOVEMBER_REPORT,
+    zh: {
+      date: '2026-11-25',
+      title: '三款 GPT 模型加入固定锚点榜单',
+      summary: 'GPT-6.2 Sol、GPT-6.1 Terra 和 GPT-6.2 Astra 加入后，中英榜单共收录 28 个模型。',
+      highlights: [
+        '三款模型均通过 OpenAI Responses API 以 medium 推理强度运行同一份冻结试卷，每款完成 44 次生成，覆盖 76 条译文。',
+        '成本排名与帕累托图纳入按 token 用量和缓存费率核算的生成费用估算。本轮报告单列裁判费用。',
+      ],
+    },
+  },
   {
     id: 'ch-2026-10-09-reasoning-routes',
     date: '09 Oct 2026',

@@ -1,8 +1,12 @@
 import type { ZhEnPreviewArtifact } from '../types/zhEnPreview';
 
+export const NOVEMBER_SCORE_VERSION = 'v0.3-zh-en-anchors-20261125-v1';
+export const NOVEMBER_REPORT = 'https://github.com/Drlinglong/remis-aventine/blob/main/docs/zh-en-fixed-anchor-panel-20261125.md';
+export const OPENAI_COST_METHOD = 'https://github.com/Drlinglong/remis-aventine/blob/main/docs/zh/developer/openai-generation-cost-estimates.md';
+
 export function zhEnSource(artifact?: ZhEnPreviewArtifact | null) {
   switch (artifact?.score_version) {
-    case 'v0.3-zh-en-anchors-20261125-v1':
+    case NOVEMBER_SCORE_VERSION:
       return { filename: 'v03-zh-en-anchors-20261125.json', date: '2026-11-25' };
     case 'v0.3-zh-en-anchors-20261009-v1':
       return { filename: 'v03-zh-en-anchors-20261009.json', date: '2026-10-09' };
