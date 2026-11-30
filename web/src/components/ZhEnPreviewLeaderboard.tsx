@@ -49,7 +49,7 @@ export function ZhEnPreviewLeaderboard({ artifact }: { artifact: ZhEnPreviewArti
       <div className="preview-disclosure">
         <div>
           <strong>{t('leader.scope')}</strong>
-          <p>{artifact.catalog ? (locale === 'zh-CN' ? '原始成绩与固定锚点增量成绩共同展示，均为 60% 软性偏好 + 40% 硬性可靠性；评测版本见各行，未裁定项单列。' : 'Original and fixed-anchor incremental scores share this view. Both use 60% soft preference + 40% hard reliability; each row retains its evaluation version and unresolved coverage.') : anchored ? (locale === 'zh-CN' ? '固定高、中、低三个锚点，60% 软性偏好 + 40% 硬性可靠性；排名仅限当前面板，未裁定项单列。' : 'Three frozen high/middle/low anchors; 60% soft preference + 40% hard reliability. Ranks are within this panel; unresolved items remain separate.') : t('leader.policy')}</p>
+          <p>{artifact.catalog ? t('leader.catalogPolicy') : anchored ? (locale === 'zh-CN' ? '本轮使用高、中、低三个固定锚点。分数由 60% 软偏好和 40% 硬可靠性组成，名次适用于本轮。' : 'This panel uses three frozen anchors at high, middle, and low score levels. Scores use 60% soft preference and 40% hard reliability. Ranks apply within this panel.') : t('leader.policy')}</p>
         </div>
         <span className="badge badge-gold">{anchored ? zhEnSource(artifact).date : t('leader.date')}</span>
       </div>

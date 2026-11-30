@@ -2,16 +2,19 @@ import React, { useState } from 'react';
 import { MessageSquareDot, ShieldAlert, Cpu, Award, Calendar } from 'lucide-react';
 import { CHANGELOG_DATA } from '../data/changelogData';
 import type { ChangelogItem } from '../types/benchmark';
+import { useI18n } from '../i18n/I18nProvider';
 
 export const ChangelogTimeline: React.FC = () => {
+  const { locale } = useI18n();
+  const zh = locale === 'zh-CN';
   const [selectedCategory, setSelectedCategory] = useState<string>('All');
 
-  const categories = ['All', 'Tournaments', 'Model Releases', 'Calibration', 'Infrastructure'];
+  const categories = ['All', 'Tournaments', 'Model Releases', 'Calibration', 'Infrastructure'] as const;
+  const categoryNames = { All: '全部', Tournaments: '评测', 'Model Releases': '模型发布', Calibration: '校准', Infrastructure: '基础设施' };
 
-  const filteredItems = CHANGELOG_DATA.filter((item) => {
-    if (selectedCategory === 'All') return true;
-    return item.category === selectedCategory;
-  });
+  const filteredItems = CHANGELOG_DATA
+    .filter((item) => selectedCategory === 'All' || item.category === selectedCategory)
+    .map((item) => zh && item.zh ? { ...item, ...item.zh } : item);
 
   const getCategoryIcon = (category: ChangelogItem['category']) => {
     switch (category) {
@@ -44,16 +47,16 @@ export const ChangelogTimeline: React.FC = () => {
       {/* Left Sidebar: Filter & Info */}
       <div style={{ position: 'sticky', top: '90px', height: 'fit-content' }}>
         <h1 style={{ fontSize: '32px', fontWeight: 800, color: 'var(--text-primary)', marginBottom: '8px' }}>
-          Changelog
+          {zh ? '更新日志' : 'Changelog'}
         </h1>
         <p style={{ fontSize: '13px', color: 'var(--text-secondary)', lineHeight: 1.6, marginBottom: '24px' }}>
-          Track the latest translation recipe benchmarks, model placements, calibration updates, and runner reliability milestones.
+          {zh ? '查看翻译配方评测、模型成绩、裁判校准和评测工具的更新。' : 'Track translation recipe benchmarks, model placements, calibration, and tooling updates.'}
         </p>
 
         {/* Category Pill Filters */}
         <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', marginBottom: '24px' }}>
           <div style={{ fontSize: '11px', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase' }}>
-            Filter by Category
+            {zh ? '按类别筛选' : 'Filter by category'}
           </div>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
             {categories.map((cat) => {
@@ -73,7 +76,7 @@ export const ChangelogTimeline: React.FC = () => {
                     transition: 'all 0.15s ease',
                   }}
                 >
-                  {cat}
+                  {zh ? categoryNames[cat] : cat}
                 </button>
               );
             })}
@@ -93,9 +96,9 @@ export const ChangelogTimeline: React.FC = () => {
           }}
         >
           <div style={{ fontWeight: 700, color: 'var(--text-primary)', marginBottom: '4px' }}>
-            Evaluation Ground History
+            {zh ? '项目历史' : 'Benchmark history'}
           </div>
-          Aventine evaluation logs begin 14 Jul 2026 for schema contracts, moving to 9-model automated round-robin on 01 Aug 2026.
+          {zh ? 'Aventine 于 2026 年 7 月 14 日记录首批数据契约，8 月 1 日完成首轮九模型自动循环赛。' : 'Aventine logged its first schema contracts on 14 Jul 2026 and ran its first automated nine-model round robin on 1 Aug 2026.'}
         </div>
       </div>
 
@@ -120,7 +123,7 @@ export const ChangelogTimeline: React.FC = () => {
                   {getCategoryIcon(item.category)}
                 </div>
                 <span className={`badge ${getCategoryBadge(item.category)}`} style={{ fontSize: '10px' }}>
-                  {item.category}
+                  {zh ? categoryNames[item.category] : item.category}
                 </span>
               </div>
 
@@ -153,12 +156,12 @@ export const ChangelogTimeline: React.FC = () => {
                 }}
               >
                 <div>
-                  <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>Contestant Recipe: </span>
+                  <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>{zh ? '参赛配方 ' : 'Contestant recipe '}</span>
                   <strong style={{ fontSize: '13px', color: 'var(--text-primary)' }}>{item.model_tag}</strong>
                 </div>
                 {item.pilot_score && (
                   <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                    <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>Pilot Score:</span>
+                    <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>{zh ? '试点评分' : 'Pilot score'}</span>
                     <span className="mono" style={{ fontSize: '15px', fontWeight: 800, color: 'var(--brand-gold)' }}>
                       {item.pilot_score.toFixed(2)}
                     </span>
@@ -176,6 +179,7 @@ export const ChangelogTimeline: React.FC = () => {
                 </li>
               ))}
             </ul>
+            {item.link && <p style={{ marginTop: 12, fontSize: 13 }}><a href={item.link}>{zh ? '查看公开报告' : 'Read the published report'}</a></p>}
           </div>
         ))}
       </div>

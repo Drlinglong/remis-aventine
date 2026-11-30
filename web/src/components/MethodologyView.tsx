@@ -1,204 +1,62 @@
-import React from 'react';
-import { Shield, Layers, Scale } from 'lucide-react';
+import { useI18n } from '../i18n/I18nProvider';
+import { NOVEMBER_REPORT, OPENAI_COST_METHOD } from '../data/zhEnSource';
 
-export const MethodologyView: React.FC = () => {
+const docs = 'https://github.com/Drlinglong/remis-aventine/blob/main/docs';
+
+export function MethodologyView() {
+  const { locale } = useI18n();
+  const zh = locale === 'zh-CN';
+
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '32px', marginBottom: '40px', maxWidth: '1000px', margin: '0 auto 40px' }}>
-      {/* Hero Header */}
-      <div>
-        <span className="badge badge-gold" style={{ marginBottom: '8px' }}>EVALUATION GROUND MANIFESTO</span>
-        <h1 style={{ fontSize: '28px', fontWeight: 800, color: 'var(--text-primary)', marginBottom: '10px' }}>
-          Aventine Evaluation Methodology & Principles
-        </h1>
-        <p style={{ fontSize: '14px', color: 'var(--text-secondary)', lineHeight: 1.6 }}>
-          Aventine evaluates complete translation pipelines (recipes), not isolated model names. A recipe includes provider, model revision, prompts, decoding settings, context, glossary handling, post-processing, repair, and optional deterministic validators.
-        </p>
-      </div>
+    <article className="methodology-page">
+      <header>
+        <h1 className="display-serif">{zh ? '评测方法' : 'Evaluation methodology'}</h1>
+        <p>{zh
+          ? '公开榜单覆盖简体中文→英语与英语→简体中文。评测对象是完整翻译配方，包括模型、提示词、术语、解码和校验设置。'
+          : 'The published leaderboard covers Simplified Chinese → English and English → Simplified Chinese. It measures complete recipes, including the model, prompts, glossary, decoding, and validation settings.'}</p>
+      </header>
 
-      <div className="av-card" style={{ padding: '24px' }}>
-        <h2>2026-10-01 · Two local recipes join the unified leaderboard</h2>
-        <p>Index-Translate 9B Q8_0 and MiMo V2.6 Distill Qwen 9B Q4_K_S use the frozen bilingual exam: 44 calls, two repetitions, and unchanged prompt hashes. Index uses temperature 0 with thinking off; MiMo uses temperature 0.3 with thinking on, through LM Studio on an RTX 5090.</p>
-        <p>The September fixed anchors, seed, dual-judge consensus and position audits are retained. MiMo-family judges recuse from the distilled MiMo candidate. Local hardware and electricity costs are not measured, so these recipes are excluded from cost ranking. Quantization and decoding differ; scores describe these complete recipes.</p>
-        <a href="https://github.com/Drlinglong/remis-aventine/blob/main/docs/local-model-evaluation-2026-10-01.md" target="_blank" rel="noreferrer">Local recipe provenance, coverage and results</a>
-      </div>
+      <section className="av-card">
+        <h2>{zh ? '中英得分怎么算' : 'How bilingual scores work'}</h2>
+        <p>{zh
+          ? '每个方向按 60% 软偏好与 40% 硬可靠性计分。中英综合分取两个方向的等权平均。'
+          : 'Each direction combines 60% soft preference and 40% hard reliability. The bilingual score averages the two directions equally.'}</p>
+        <p>{zh
+          ? '软偏好通过匿名配对裁决比较译文质量。硬可靠性检查执行、格式、结构与占位符。未决案例降低覆盖率，软偏好按已裁决案例计分。'
+          : 'Blind pairwise judgments assess translation quality. Hard reliability checks execution, format, structure, and placeholders. Unresolved cases lower coverage, and soft preference is scored on resolved cases.'}</p>
+        <p>{zh
+          ? '增量评测复用冻结对手。原始循环赛和增量成绩各有评分版本，跨版本排序仅供参考。'
+          : 'Incremental rounds reuse frozen opponents as anchors. The original tournament and incremental rounds each have scoring versions. Use cross-version rankings as a rough comparison.'}</p>
+        <a href={`${docs}/zh-en-fixed-anchor-panel-20260925.md`}>{zh ? '固定锚点协议与覆盖率' : 'Fixed-anchor protocol and coverage'}</a>
+      </section>
 
-      <div className="av-card" style={{ padding: '24px' }}>
-        <h2>2026-09-25 · Fixed-anchor incremental placements</h2>
-        <p>MiMo V2.6 Pro, GPT-6 Luna and DeepSeek V4.1 Flash form the priority judge pool. Contestant families recuse; Gemini 3.8 Flash resolves missing or split votes only when two independent matching verdicts are available. Historical scores keep their original version.</p>
-        <p>Qwen 3.8 Max, Muse Spark 1.2 and Solar Pro 4 provide frozen opponents. Scores remain 60% soft preference and 40% hard reliability, with coverage shown explicitly. Synthetic contract checks are not human calibration.</p>
-        <a href="https://github.com/Drlinglong/remis-aventine/blob/main/docs/zh-en-fixed-anchor-panel-20260925.md" target="_blank" rel="noreferrer">Protocol, sampling, cost accounting and limitations</a>
-      </div>
+      <section className="av-card">
+        <h2>{zh ? '2026-11-25 · GPT 增量评测' : '25 Nov 2026 · GPT fixed-anchor round'}</h2>
+        <p>{zh
+          ? 'GPT-6.2 Sol、GPT-6.1 Terra 和 GPT-6.2 Astra 通过 OpenAI Responses API 以 medium 推理强度参加同一份冻结试卷，每款完成 44 次生成，覆盖 76 条译文。'
+          : 'GPT-6.2 Sol, GPT-6.1 Terra, and GPT-6.2 Astra used the OpenAI Responses API at medium reasoning effort on the same frozen exam. Each completed 44 generation calls covering 76 translation entries.'}</p>
+        <p>{zh
+          ? 'DeepSeek V4.1 Flash 通过 Fireworks 参与双审。Gemini 3.8 Flash（Google AI Studio）低于速度门槛后，由 Gemini 4 Hydrogen（Vertex）接手剩余调用。跨模型的换序审计记为未决。'
+          : 'DeepSeek V4.1 Flash via Fireworks served as one judge. Gemini 4 Hydrogen via Vertex took over the remaining calls after Gemini 3.8 Flash via Google AI Studio fell below the speed threshold. Swap audits that crossed judge models were marked unresolved.'}</p>
+        <p>{zh
+          ? '榜单和成本图纳入按 token 用量与缓存费率核算的生成费用估算。裁判费用单独报告。'
+          : 'The leaderboard and cost charts include generation estimates based on token usage and cache pricing. Judging fees are reported separately.'}</p>
+        <ul>
+          <li><a href={NOVEMBER_REPORT}>{zh ? '本轮报告、覆盖率与裁判路线' : 'Round report, coverage, and judge routes'}</a></li>
+          <li><a href={OPENAI_COST_METHOD}>{zh ? 'OpenAI 生成费用估算方法' : 'OpenAI generation cost method'}</a></li>
+        </ul>
+      </section>
 
-      {/* The 4 Hard Principles */}
-      <div className="av-card" style={{ padding: '24px', backgroundColor: 'var(--bg-card)' }}>
-        <h2 style={{ fontSize: '18px', fontWeight: 800, color: 'var(--text-primary)', marginBottom: '16px', display: 'flex', alignItems: 'center', gap: '8px' }}>
-          <Shield size={20} color="var(--brand-gold)" /> The Four Hard Principles
-        </h2>
-
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '16px' }}>
-          <div style={{ padding: '16px', backgroundColor: 'var(--bg-card-elevated)', borderRadius: 'var(--radius-md)' }}>
-            <div style={{ fontSize: '14px', fontWeight: 700, color: 'var(--brand-gold)', marginBottom: '6px' }}>
-              1. Hard Validators Have Veto Power
-            </div>
-            <p style={{ fontSize: '12px', color: 'var(--text-secondary)', lineHeight: 1.5 }}>
-              An LLM judge cannot rescue a structurally unsafe output. If a candidate breaks placeholders, colour tags (<code>§Y...§!</code>), or YAML structure, it cannot defeat a valid output.
-            </p>
-          </div>
-
-          <div style={{ padding: '16px', backgroundColor: 'var(--bg-card-elevated)', borderRadius: 'var(--radius-md)' }}>
-            <div style={{ fontSize: '14px', fontWeight: 700, color: 'var(--brand-blue)', marginBottom: '6px' }}>
-              2. The Judge Evaluates Soft Quality
-            </div>
-            <p style={{ fontSize: '12px', color: 'var(--text-secondary)', lineHeight: 1.5 }}>
-              Semantics, terminology disambiguation, fluency, style, register, and repair over-editing belong to the calibrated judge.
-            </p>
-          </div>
-
-          <div style={{ padding: '16px', backgroundColor: 'var(--bg-card-elevated)', borderRadius: 'var(--radius-md)' }}>
-            <div style={{ fontSize: '14px', fontWeight: 700, color: 'var(--brand-emerald)', marginBottom: '6px' }}>
-              3. Judge Output is Structured Data
-            </div>
-            <p style={{ fontSize: '12px', color: 'var(--text-secondary)', lineHeight: 1.5 }}>
-              Parse failures and non-JSON responses are recorded as benchmark failures, never guessed at in prose.
-            </p>
-          </div>
-
-          <div style={{ padding: '16px', backgroundColor: 'var(--bg-card-elevated)', borderRadius: 'var(--radius-md)' }}>
-            <div style={{ fontSize: '14px', fontWeight: 700, color: 'var(--brand-purple)', marginBottom: '6px' }}>
-              4. External Datasets Stay External
-            </div>
-            <p style={{ fontSize: '12px', color: 'var(--text-secondary)', lineHeight: 1.5 }}>
-              Large WMT/ACES downloads and raw logs do not enter Git. Everything is validated against cryptographic SHA-256 contracts.
-            </p>
-          </div>
-        </div>
-      </div>
-
-      {/* Issue #6 Capability Formulation */}
-      <div className="av-card" style={{ padding: '24px', backgroundColor: 'var(--bg-card)' }}>
-        <h2 style={{ fontSize: '18px', fontWeight: 800, color: 'var(--text-primary)', marginBottom: '16px', display: 'flex', alignItems: 'center', gap: '8px' }}>
-          <Layers size={20} color="var(--brand-blue)" /> Issue #6 Frontier Score Capability Tracks
-        </h2>
-
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '12px' }}>
-          <div style={{ padding: '12px', backgroundColor: 'var(--bg-card-elevated)', borderRadius: 'var(--radius-md)' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '4px' }}>
-              <strong style={{ fontSize: '13px', color: 'var(--text-primary)' }}>Semantic Fidelity</strong>
-              <span className="badge badge-gold">30% Weight</span>
-            </div>
-            <p style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>
-              L1–L5 difficulty semantic traps, negation inversion, quantity alteration, entity substitution, omission, and discourse consistency.
-            </p>
-          </div>
-
-          <div style={{ padding: '12px', backgroundColor: 'var(--bg-card-elevated)', borderRadius: 'var(--radius-md)' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '4px' }}>
-              <strong style={{ fontSize: '13px', color: 'var(--text-primary)' }}>Constraint Integrity</strong>
-              <span className="badge badge-emerald">20% Weight</span>
-            </div>
-            <p style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>
-              Placeholder tokens, variable parity, color tags (<code>§Y...§!</code>), escaped newlines, and glossary compliance.
-            </p>
-          </div>
-
-          <div style={{ padding: '12px', backgroundColor: 'var(--bg-card-elevated)', borderRadius: 'var(--radius-md)' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '4px' }}>
-              <strong style={{ fontSize: '13px', color: 'var(--text-primary)' }}>Cross-Context Consistency</strong>
-              <span className="badge badge-blue">15% Weight</span>
-            </div>
-            <p style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>
-              Batch cohesion, pronoun/character voice alignment, and mitigating cross-batch drift under fixed context budgets.
-            </p>
-          </div>
-
-          <div style={{ padding: '12px', backgroundColor: 'var(--bg-card-elevated)', borderRadius: 'var(--radius-md)' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '4px' }}>
-              <strong style={{ fontSize: '13px', color: 'var(--text-primary)' }}>Repair Precision & Restraint</strong>
-              <span className="badge badge-purple">15% Weight</span>
-            </div>
-            <p style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>
-              Fixing injected structural errors without damaging correct items or rewriting unnecessary text (over-editing control).
-            </p>
-          </div>
-
-          <div style={{ padding: '12px', backgroundColor: 'var(--bg-card-elevated)', borderRadius: 'var(--radius-md)' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '4px' }}>
-              <strong style={{ fontSize: '13px', color: 'var(--text-primary)' }}>Style & Voice</strong>
-              <span className="badge badge-neutral">10% Weight</span>
-            </div>
-            <p style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>
-              Game lore immersion, character persona register, naturalness, and tone fidelity.
-            </p>
-          </div>
-
-          <div style={{ padding: '12px', backgroundColor: 'var(--bg-card-elevated)', borderRadius: 'var(--radius-md)' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '4px' }}>
-              <strong style={{ fontSize: '13px', color: 'var(--text-primary)' }}>Repeatability</strong>
-              <span className="badge badge-neutral">10% Weight</span>
-            </div>
-            <p style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>
-              Consistency across 3–5 repeated runs, measuring output variance and provider rate-limit stability.
-            </p>
-          </div>
-        </div>
-      </div>
-
-      {/* Stage Failure Multipliers */}
-      <div className="av-card" style={{ padding: '24px', backgroundColor: 'var(--bg-card)' }}>
-        <h2 style={{ fontSize: '18px', fontWeight: 800, color: 'var(--text-primary)', marginBottom: '16px', display: 'flex', alignItems: 'center', gap: '8px' }}>
-          <Scale size={20} color="var(--brand-emerald)" /> Stage-Specific Failure Multipliers
-        </h2>
-
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '16px' }}>
-          <div style={{ padding: '16px', backgroundColor: 'var(--bg-card-elevated)', borderRadius: 'var(--radius-md)' }}>
-            <h4 style={{ fontSize: '14px', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '8px' }}>
-              Translation Stage Policy
-            </h4>
-            <ul style={{ listStyle: 'none', display: 'flex', flexDirection: 'column', gap: '6px', fontSize: '12px' }}>
-              <li style={{ display: 'flex', justifyContent: 'space-between' }}>
-                <span>Pass (Clean Execution)</span>
-                <span className="mono" style={{ color: 'var(--brand-emerald)', fontWeight: 700 }}>× 1.00</span>
-              </li>
-              <li style={{ display: 'flex', justifyContent: 'space-between' }}>
-                <span>Recoverable hard/contract issue</span>
-                <span className="mono" style={{ color: 'var(--brand-gold)', fontWeight: 700 }}>× 0.67</span>
-              </li>
-              <li style={{ display: 'flex', justifyContent: 'space-between' }}>
-                <span>Unusable / misaligned / empty</span>
-                <span className="mono" style={{ color: 'var(--brand-rose)', fontWeight: 700 }}>× 0.00</span>
-              </li>
-              <li style={{ display: 'flex', justifyContent: 'space-between' }}>
-                <span>Execution / API failure</span>
-                <span className="mono" style={{ color: 'var(--brand-rose)', fontWeight: 700 }}>× 0.00</span>
-              </li>
-            </ul>
-          </div>
-
-          <div style={{ padding: '16px', backgroundColor: 'var(--bg-card-elevated)', borderRadius: 'var(--radius-md)' }}>
-            <h4 style={{ fontSize: '14px', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '8px' }}>
-              Proofreading & Repair Stage Policy
-            </h4>
-            <ul style={{ listStyle: 'none', display: 'flex', flexDirection: 'column', gap: '6px', fontSize: '12px' }}>
-              <li style={{ display: 'flex', justifyContent: 'space-between' }}>
-                <span>Pass (Restrained Repair)</span>
-                <span className="mono" style={{ color: 'var(--brand-emerald)', fontWeight: 700 }}>× 1.00</span>
-              </li>
-              <li style={{ display: 'flex', justifyContent: 'space-between' }}>
-                <span>Damaging valid items</span>
-                <span className="mono" style={{ color: 'var(--brand-rose)', fontWeight: 700 }}>× 0.00</span>
-              </li>
-              <li style={{ display: 'flex', justifyContent: 'space-between' }}>
-                <span>Any hard / format failure</span>
-                <span className="mono" style={{ color: 'var(--brand-rose)', fontWeight: 700 }}>× 0.00</span>
-              </li>
-              <li style={{ display: 'flex', justifyContent: 'space-between' }}>
-                <span>Execution failure</span>
-                <span className="mono" style={{ color: 'var(--brand-rose)', fontWeight: 700 }}>× 0.00</span>
-              </li>
-            </ul>
-          </div>
-        </div>
-      </div>
-    </div>
+      <section className="av-card">
+        <h2>{zh ? '其他公开评测与协议' : 'Other published rounds and protocols'}</h2>
+        <ul>
+          <li><a href={`${docs}/zh-en-fixed-anchor-panel-20261009.md`}>{zh ? '10 月增量评测与裁判路线' : 'October fixed-anchor results and judge routes'}</a></li>
+          <li><a href={`${docs}/local-model-evaluation-2026-10-01.md`}>{zh ? '本地模型配方与结果' : 'Local model recipes and results'}</a></li>
+          <li><a href={`${docs}/zh/developer/benchmark_scoring_quick_reference.md`}>{zh ? '评分与校准速查' : 'Scoring and calibration guide (Chinese)'}</a></li>
+          <li><a href={`${docs}/zh/developer/evaluation_protocol_v0_3.md`}>{zh ? 'v0.3 多语言执行与裁判协议' : 'v0.3 multilingual execution and judging protocol (Chinese)'}</a></li>
+          <li><a href="https://github.com/Drlinglong/remis-aventine/issues/6">{zh ? 'Issue #6 · 多语言基准的能力权重与阶段规则' : 'Issue #6 · Multilingual benchmark capability weights and stage rules'}</a></li>
+        </ul>
+      </section>
+    </article>
   );
-};
+}

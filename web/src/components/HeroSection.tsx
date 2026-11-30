@@ -1,7 +1,7 @@
 import { ArrowDown, ArrowUpRight } from 'lucide-react';
 import type { ZhEnPreviewArtifact } from '../types/zhEnPreview';
 import { useI18n } from '../i18n/I18nProvider';
-import { zhEnSource } from '../data/zhEnSource';
+import { NOVEMBER_SCORE_VERSION, zhEnSource } from '../data/zhEnSource';
 
 interface HeroSectionProps {
   onSelectTab: (tab: string) => void;
@@ -12,7 +12,7 @@ export function HeroSection({ onSelectTab, result }: HeroSectionProps) {
   const { t, locale } = useI18n();
   const anchored = Boolean(result?.anchor_panel);
   const source = zhEnSource(result);
-  const november = result?.score_version === 'v0.3-zh-en-anchors-20261125-v1';
+  const november = result?.score_version === NOVEMBER_SCORE_VERSION;
   const october = result?.score_version === 'v0.3-zh-en-anchors-20261009-v1';
   return (
     <section className="hero-editorial">
@@ -55,7 +55,7 @@ export function HeroSection({ onSelectTab, result }: HeroSectionProps) {
           {' · '}40% <span className="benchmark-term" tabIndex={0} data-tooltip={t('benchmark.hardDefinition')}>{t('table.hard')}</span>
         </p>
         <dl className="benchmark-facts">
-          <div><dt>{t('benchmark.directions')}</dt><dd>{result ? `${result.direction_count} / 18` : '2 / 18'}</dd></div>
+          <div><dt>{t('benchmark.directions')}</dt><dd>ZH→EN · EN→ZH</dd></div>
           <div><dt>{t('benchmark.contestants')}</dt><dd>{result?.contestant_count ?? 17}</dd></div>
           <div><dt>{t('benchmark.lastUpdated')}</dt><dd className="benchmark-date">{anchored ? source.date : t('benchmark.updatedDate')}</dd></div>
           <div><dt>{t('benchmark.framework')}</dt><dd className="benchmark-framework"><a href="https://drlinglong.github.io/Remis/" target="_blank" rel="noreferrer">Remis <ArrowUpRight size={15} /></a></dd></div>

@@ -179,4 +179,5 @@ export interface ChangelogItem {
   pilot_score?: number;
   highlights: string[];
   link?: string;
+  zh?: Pick<ChangelogItem, 'date' | 'title' | 'summary' | 'highlights'>;
 }
