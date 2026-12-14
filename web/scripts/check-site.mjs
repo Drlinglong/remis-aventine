@@ -205,15 +205,56 @@ async function leaderboard(page, original, catalog) {
   console.log('PASS 23 defaults, 28 × 3 placements, seven two-way sorts, selection, details, comparison, history');
 }
 
+// Check the on-screen layer separately from the hidden, downloadable SVG.
+async function assertFrontier(figure, count) {
+  const labels = await figure.locator('.analysis-labels .frontier-label').evaluateAll((items) =>
+    items.map((item) => ({ name: item.textContent, box: item.querySelector('rect').getBoundingClientRect().toJSON() })));
+  const dots = await figure.locator('.analysis-dot').evaluateAll((items) => items.map((dot) => {
+    const box = dot.getBoundingClientRect();
+    return { x: box.x + box.width / 2, y: box.y + box.height / 2, name: dot.getAttribute('aria-label'), frontier: dot.hasAttribute('data-frontier') };
+  }));
+  assert.equal(labels.length, count);
+  assert.equal(dots.filter((dot) => dot.frontier).length, count);
+  for (const [i, { name, box }] of labels.entries()) {
+    assert.match(name, /.+ \(.+\)$/);
+    assert.ok(dots.some((dot) => dot.frontier && dot.name.includes(name)), name);
+    assert.ok(box.width > 0 && box.height > 0);
+    for (const { box: other } of labels.slice(i + 1)) {
+      assert.ok(box.right <= other.left || other.right <= box.left || box.bottom <= other.top || other.bottom <= box.top, name);
+    }
+    for (const dot of dots) {
+      const dx = Math.max(0, box.left - dot.x, dot.x - box.right);
+      const dy = Math.max(0, box.top - dot.y, dot.y - box.bottom);
+      assert.ok(Math.hypot(dx, dy) > 6, name + ' covers ' + dot.name);
+    }
+  }
+  return labels.map(({ name }) => name).sort();
+}
+
 async function figures(page) {
   await visit(page, 'view=analysis&lang=en');
   const figure = page.locator('#efficiency-frontier');
   await figure.waitFor();
+  const transient = figure.locator('.analysis-labels .inspection-label');
+  assert.equal(await transient.count(), 0);
   await shot(page, 'analysis');
+  const fixed = await assertFrontier(figure, 7);
+  assert.ok(fixed.includes('GPT-6.2 Sol (medium)') && fixed.includes('Solar Pro 4 (default)'));
+  const other = figure.locator('.analysis-dot[aria-label*="Qwen 3.8 Max"]').first();
+  await other.hover();
+  assert.equal(await transient.textContent(), 'Qwen 3.8 Max (high)');
+  assert.deepEqual(await assertFrontier(figure, 7), fixed);
+  await page.mouse.move(0, 0);
+  assert.equal(await transient.count(), 0);
+  await other.focus();
+  assert.equal(await transient.textContent(), 'Qwen 3.8 Max (high)');
+  await page.keyboard.press('Tab');
+  assert.equal(await transient.count(), 0);
   for (const [i, key, n] of [[0, 'cost', 21], [1, 'latency', 23], [2, 'tokens', 23]]) {
     await figure.locator('.analysis-switch button').nth(i).click();
     await finishMotion(page);
     assert.equal(await figure.locator('.analysis-dot').count(), n);
+    const names = await assertFrontier(figure, [7, 3, 4][i]);
     const waiting = page.waitForEvent('download');
     await figure.locator('.analysis-download').click();
     const download = await waiting;
@@ -222,6 +263,9 @@ async function figures(page) {
     assert.match(svg, /drlinglong.github.io\/remis-aventine/);
     assert.equal(await page.evaluate((s) => new DOMParser().parseFromString(s, 'image/svg+xml')
       .querySelectorAll('circle title').length, svg), n);
+    const exported = await page.evaluate((s) => Array.from(new DOMParser().parseFromString(s, 'image/svg+xml')
+      .querySelectorAll('.frontier-label'), (label) => label.textContent).sort(), svg);
+    assert.deepEqual(exported, names);
     if (capture && key === 'cost') await download.saveAs(asset('cost-frontier.svg'));
   }
   await figure.locator('.analysis-dot').nth(1).press('Enter');
@@ -236,7 +280,9 @@ async function figures(page) {
   assert.equal(await figure.locator('.analysis-empty').count(), 1);
   await figure.locator('.analysis-switch button').nth(1).click();
   assert.equal(await figure.locator('.analysis-dot').count(), 2);
-  console.log('PASS scatter controls, keyboard inspection, three SVG exports, local-only missing cost');
+  await finishMotion(page);
+  await assertFrontier(figure, 1);
+  console.log('PASS persistent model and effort labels, hover, scatter controls, keyboard inspection, three SVG exports, local-only missing cost');
 }
 
 async function narrow() {
@@ -269,7 +315,12 @@ async function narrow() {
   await phone.locator('.menu-trigger').tap();
   await phone.locator('.menu-links a').nth(1).tap();
   await phone.locator('.analysis-page').waitFor();
+  const efficiency = phone.locator('#efficiency-frontier');
+  await assertFrontier(efficiency, 7);
+  await efficiency.locator('.analysis-dot[aria-label*="Qwen 3.8 Max"]').first().tap();
+  assert.equal(await efficiency.locator('.inspection-label').textContent(), 'Qwen 3.8 Max (high)');
   await phone.locator('.analysis-switch').first().locator('button').nth(2).tap();
+  await assertFrontier(efficiency, 4);
   assert.equal(await phone.evaluate(() => document.getAnimations().length), 0);
   await fits(phone);
   await phone.close();
@@ -283,7 +334,11 @@ async function narrow() {
         await tiny.locator('tbody[data-model*="distill"] .entry-toggle').tap();
         await fits(tiny);
       }
-      if (query === 'view=analysis') { await tiny.locator('.analysis-page').waitFor(); await fits(tiny); }
+      if (query === 'view=analysis') {
+        await tiny.locator('.analysis-page').waitFor();
+        await assertFrontier(tiny.locator('#efficiency-frontier'), 7);
+        await fits(tiny);
+      }
       if (query === 'view=arena') assert.equal(await tiny.locator('.archive-matrix-cell:enabled').count(), 30);
       if (query === 'view=methodology') assert.equal(await tiny.locator('#sources a[download]').count(), 5);
     }

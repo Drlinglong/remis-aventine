@@ -90,8 +90,11 @@ hidden sort measure next to the recipe when selected.
   releases, including rechecks, as a lower bound when fees are missing.
 - In figures, state the metric, axis units and transforms, sample size, legend,
   cohort, source and limitations. Do not imply unmeasured values are zero. Preserve
-  access via a picker when points overlap. SVG exports must use the same coordinates
-  and source releases as their on-screen figure.
+  access via a picker when points overlap. On the efficiency plot, label every
+  Pareto-optimal recipe with its model and recorded reasoning setting. Recompute
+  labels after selection or metric changes. Show the other labels only on hover,
+  focus or tap. Keep the frontier labels on SVG exports, using the same points
+  and source releases as the interactive figure.
 
 ## Release checklist
 

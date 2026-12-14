@@ -130,6 +130,7 @@
 }
 
 .analysis-diagram {
+  container-type: inline-size;
   min-width: 0;
   padding: clamp(.9rem, 2vw, 1.5rem);
 }
@@ -201,6 +202,23 @@
   transform: translateX(-50%);
 }
 
+.analysis-diagram .analysis-plot {
+  --analysis-plot-height: clamp(20rem, 25vw, 24rem);
+}
+
+.analysis-diagram .analysis-axis-title { margin-bottom: 2.5rem; }
+
+@container (max-width: 500px) {
+  .analysis-diagram .analysis-plot { --analysis-plot-height: 23rem; }
+  .analysis-diagram .analysis-axis-title { margin-bottom: 4.5rem; }
+}
+
+/* Give stacked labels and their leaders more room on the narrowest plots. */
+@container (max-width: 20rem) {
+  .analysis-diagram .analysis-plot { --analysis-plot-height: 28rem; }
+}
+
+.analysis-labels,
 .analysis-guides {
   position: absolute;
   inset: 0;

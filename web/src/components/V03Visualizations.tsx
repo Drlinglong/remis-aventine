@@ -9,6 +9,7 @@ import { useI18n } from '../i18n/I18nProvider';
 import type { ZhEnPreviewArtifact, ZhEnPreviewProfile } from '../types/zhEnPreview';
 import { VendorLogo } from './VendorLogo';
 import { FrontierExport } from './FrontierExport';
+import { LiveFrontierLabels } from './FrontierLabels';
 import './analysis.css';
 
 type Profile = ZhEnPreviewProfile;
@@ -54,6 +55,11 @@ function Plot({ x, y, points, guides, active, select, title, components = false 
   x: Axis; y: Axis; points: Point[]; guides: string[]; active: Profile; select: (profile: Profile) => void; title: string; components?: boolean;
 }) {
   const { say } = useCopy();
+  const [inspect, setInspect] = useState<Profile>();
+  function show(profile: Profile) {
+    select(profile);
+    if (!components) setInspect(profile);
+  }
   return (
     <div className={`analysis-plot${components ? ' analysis-component-plot' : ''}`} role="group" aria-label={title}>
       <div className="analysis-axis-title">{y.title}</div>
@@ -63,6 +69,7 @@ function Plot({ x, y, points, guides, active, select, title, components = false 
         <svg className="analysis-guides" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
           {guides.map((line, index) => <polyline key={`${index}-${line}`} points={line} vectorEffect="non-scaling-stroke" />)}
         </svg>
+        {!components && <LiveFrontierLabels points={points} active={active} inspect={inspect === active ? inspect : undefined} />}
         {points.map((point) => <button
           type="button"
           key={point.profile.execution_identity_sha256}
@@ -70,14 +77,16 @@ function Plot({ x, y, points, guides, active, select, title, components = false 
           data-frontier={point.frontier || undefined}
           data-estimated={point.estimated || undefined}
           aria-pressed={point.profile === active}
-          aria-label={`${say('Inspect', '查看')} ${point.label}`}
-          title={point.label}
-          onFocus={() => select(point.profile)}
-          onPointerEnter={(event) => { if (event.pointerType === 'mouse') select(point.profile); }}
-          onClick={() => select(point.profile)}
+          aria-label={`${say('Inspect', '查看')} ${point.label}` + (point.frontier ? say(' · Pareto frontier', ' · 帕累托前沿') : '')}
+          title={components ? point.label : undefined}
+          onFocus={() => show(point.profile)}
+          onBlur={() => setInspect(undefined)}
+          onPointerEnter={(event) => { if (event.pointerType === 'mouse') show(point.profile); }}
+          onPointerLeave={(event) => { if (event.pointerType === 'mouse') setInspect(undefined); }}
+          onClick={() => show(point.profile)}
           style={{ left: `${point.x}%`, top: `${100 - point.y}%` }}
         >
-          {point.profile === active && <span aria-hidden="true" className="analysis-annotation"
+          {components && point.profile === active && <span aria-hidden="true" className="analysis-annotation"
             data-near-right={point.x > 50} data-near-top={point.y > 96}>
             {zhEnBaseName(point.profile)}
           </span>}

@@ -1,5 +1,6 @@
 import { useRef } from 'react';
 import { Download } from 'lucide-react';
+import { FrontierLabels } from './FrontierLabels';
 import { useI18n } from '../i18n/I18nProvider';
 import type { ZhEnPreviewProfile as Profile, ZhEnPreviewArtifact } from '../types/zhEnPreview';
 import { zhEnSource } from '../data/zhEnSource';
@@ -77,6 +78,7 @@ export function FrontierExport({ x, y, points, metric, frontier, total, versions
         </g>)}
         <text x="430" y="641" textAnchor="middle" fontWeight="bold">{x.title}</text>
         <polyline points={edge.map((p) => px(p.x) + ',' + py(p.y)).join(' ')} fill="none" stroke={teal} strokeWidth="2.5" />
+        <g transform="translate(90 190)"><FrontierLabels points={points} width={680} height={385} print /></g>
         {points.map((dot) => <circle key={dot.profile.model_id} cx={px(dot.x)} cy={py(dot.y)}
           r={dot.frontier ? 6 : 4.5} stroke={dot.frontier ? teal : gold}
           strokeWidth="2" fill={dot.estimated ? paper : dot.frontier ? teal : gold}><title>{dot.label}</title></circle>)}
