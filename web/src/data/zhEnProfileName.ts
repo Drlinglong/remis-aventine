@@ -33,7 +33,10 @@ const DISPLAY_NAMES: Record<string, string> = {
   'nvidia/nemotron-3.5-lightning': 'Nemotron 3.5 Lightning',
 };
 
+export function zhEnBaseName(profile: ZhEnPreviewProfile): string {
+  return DISPLAY_NAMES[profile.model_id] ?? profile.model_id.split('/').pop() ?? profile.model_id;
+}
+
 export function zhEnProfileName(profile: ZhEnPreviewProfile, zh = false): string {
-  const name = DISPLAY_NAMES[profile.model_id] ?? profile.model_id.split('/').pop() ?? profile.model_id;
-  return `${name} (${reasoningLabel(profile, zh)})`;
+  return `${zhEnBaseName(profile)} (${reasoningLabel(profile, zh)})`;
 }

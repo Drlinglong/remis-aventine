@@ -1,15 +1,20 @@
-import { useEffect, useState } from 'react';
+import { lazy, useEffect, useState } from 'react';
 import { useI18n } from '../i18n/I18nProvider';
 import { restoreSelection } from '../data/modelSelection';
+import { pageHref } from '../data/navigation';
+import { zhEnSource } from '../data/zhEnSource';
 import type { ZhEnPreviewArtifact } from '../types/zhEnPreview';
 import { ModelSelection } from './ModelSelection';
-import { V03Visualizations } from './V03Visualizations';
 import { ZhEnPreviewLeaderboard } from './ZhEnPreviewLeaderboard';
+import './board.css';
 
-export function ResultsExplorer({ artifact }: { artifact: ZhEnPreviewArtifact }) {
+const Analysis = lazy(async () => ({ default: (await import('./V03Visualizations')).V03Visualizations }));
+
+export function ResultsExplorer({ artifact, analysis }: { artifact: ZhEnPreviewArtifact; analysis: boolean }) {
   const { locale } = useI18n();
   const zh = locale === 'zh-CN';
-  const storageKey = `aventine-model-selection:${artifact.catalog ? 'unified-catalog' : artifact.score_version}`;
+  const history = !artifact.catalog;
+  const storageKey = 'aventine-model-selection:' + (history ? artifact.score_version : 'unified-catalog');
   const [selected, setSelected] = useState(() => {
     try { return restoreSelection(localStorage.getItem(storageKey), artifact.profiles); }
     catch { return restoreSelection(null, artifact.profiles); }
@@ -18,19 +23,28 @@ export function ResultsExplorer({ artifact }: { artifact: ZhEnPreviewArtifact })
     try { localStorage.setItem(storageKey, JSON.stringify({ selected, known: artifact.profiles.map((p) => p.model_id) })); }
     catch { /* Selection still works when browser storage is unavailable. */ }
   }, [selected, storageKey, artifact.profiles]);
-  const shown = { ...artifact, profiles: artifact.profiles.filter((p) => selected.includes(p.model_id)) };
+
+  const profiles = artifact.profiles.filter((p) => selected.includes(p.model_id));
+  const selector = <ModelSelection profiles={artifact.profiles} selected={selected} onChange={setSelected} />;
+  const reset = <button className="control" onClick={() => setSelected(restoreSelection(null, artifact.profiles))}>
+    {zh ? '恢复默认' : 'Reset to default'}
+  </button>;
+  if (!analysis) return <ZhEnPreviewLeaderboard artifact={artifact} profiles={profiles} selector={selector} reset={reset} />;
+
   return <>
-    <div className="comparison-controls">
-      <div><strong>{artifact.catalog ? (zh ? '中英模型总榜 · 持续增量更新' : 'ZH–EN leaderboard · incremental updates') : artifact.anchor_panel ? (zh ? '固定锚点增量榜' : 'Fixed-anchor placements') : (zh ? '历史榜单' : 'Historical leaderboard')}</strong>
-        <p>{artifact.catalog ? (zh ? `原有 ${artifact.catalog.original_count} 个模型 + ${artifact.catalog.added_count} 个新模型，统一选择与展示；历史成绩保留。` : `${artifact.catalog.original_count} original models + ${artifact.catalog.added_count} additions in one selectable view; historical scores retained.`) : artifact.anchor_panel ? (zh ? '固定锚点评测，保留评分与裁判版本。' : 'Fixed-anchor evaluation with score and judge versions retained.') : (zh ? '保留原评分与裁判版本。' : 'Original scores and judge version preserved.')}</p>
-        <small>{artifact.catalog ? (zh ? '各行标注评分版本。增量分尚未与旧赛程校准，跨版本排序及前沿用于探索比较。' : 'Each row identifies its score version. Incremental scores are not calibrated to the old schedule; cross-version ordering and frontiers are exploratory.') : artifact.score_version}</small>
+    <header className="analysis-header">
+      <div>
+        <p className="kicker">v0.3 <span /> {zhEnSource(artifact).date} <span /> {history ? (zh ? '原始快照' : 'Original snapshot') : (zh ? '合并目录' : 'Combined catalog')}</p>
+        <h1>{zh ? '翻译质量与成本' : 'Translation quality and cost'}</h1>
+        <p>{zh ? '简体中文 ↔ 英语' : 'Simplified Chinese ↔ English'} · {profiles.length} / {artifact.profiles.length} {zh ? '条配方' : 'recipes'}
+          {' · '}<a href={pageHref('leaderboard', locale, history)}>{zh ? '查看榜单' : 'View leaderboard'}</a></p>
       </div>
-      <ModelSelection profiles={artifact.profiles} selected={selected} onChange={setSelected} />
-    </div>
-    <p className="manifest-disclosure">{zh ? '模型名括号内为本次评测的推理设置：high / medium 为请求强度；“默认配置”为未显式设置推理参数，不代表关闭推理。详情页可核对运行身份与参数。' : 'Model names include the evaluated reasoning setting: high / medium are requested efforts; default means no reasoning parameter was sent, not disabled thinking. Details retain the execution identity and settings.'}</p>
-    {shown.profiles.length ? <>
-      <V03Visualizations key={selected.join('|')} artifact={shown} />
-      <ZhEnPreviewLeaderboard artifact={shown} />
-    </> : <div className="v03-panel empty-model-selection">{zh ? '当前未选择模型。请添加模型或恢复默认。' : 'No models selected. Add a model or reset to defaults.'}</div>}
+      <div>
+        <a href={pageHref('analysis', locale, !history)}>{history ? (zh ? '合并目录' : 'Combined catalog') : (zh ? '8 月快照' : 'August snapshot')}</a>
+        {selector}
+      </div>
+    </header>
+    {profiles.length > 0 ? <Analysis artifact={{ ...artifact, profiles }} /> :
+      <div className="notice">{zh ? '未选择配方。' : 'No recipes selected.'} {reset}</div>}
   </>;
 }

@@ -1,117 +1,45 @@
-import React from 'react';
-import { Shield, BookOpen, GitBranch, ExternalLink } from 'lucide-react';
+import { pageHref } from '../data/navigation';
+import { zhEnSource } from '../data/zhEnSource';
 import { useI18n } from '../i18n/I18nProvider';
 import type { ZhEnPreviewArtifact } from '../types/zhEnPreview';
-import { zhEnSource } from '../data/zhEnSource';
 
-interface FooterProps {
-  onSelectTab: (tab: string) => void;
-  result?: ZhEnPreviewArtifact | null;
-}
+const repo = 'https://github.com/Drlinglong/remis-aventine';
 
-export const Footer: React.FC<FooterProps> = ({ onSelectTab, result }) => {
-  const { t, locale } = useI18n();
-  const [aboutBefore, aboutAfter] = t('footer.about').split('{remis}');
+export function Footer({ sources }: { sources: ZhEnPreviewArtifact[] }) {
+  const { locale } = useI18n();
+  const zh = locale === 'zh-CN';
   return (
-    <footer
-      style={{
-        marginTop: '80px',
-        borderTop: '1px solid var(--border-subtle)',
-        backgroundColor: 'var(--bg-card)',
-        padding: '50px 0 30px',
-        transition: 'background-color 0.2s ease, border-color 0.2s ease',
-      }}
-    >
+    <footer className="colophon">
       <div className="container">
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '40px', marginBottom: '40px' }}>
-          {/* Col 1: About Aventine */}
+        <div className="footer-grid">
           <div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '12px' }}>
-              <span style={{ fontSize: '18px', fontWeight: 800, color: 'var(--text-primary)' }}>Aventine</span>
-              <span className="badge badge-gold">{t('footer.status')}</span>
-            </div>
-            <p style={{ fontSize: '13px', color: 'var(--text-secondary)', lineHeight: 1.6, marginBottom: '16px' }}>
-              {aboutBefore}<a href="https://github.com/Drlinglong/Remis" target="_blank" rel="noreferrer" style={{ color: 'var(--brand-gold)', textDecoration: 'underline' }}>Remis</a>{aboutAfter}
-            </p>
-            <div style={{ display: 'flex', gap: '8px' }}>
-              <span className="badge badge-neutral">AGPL-3.0</span>
-              <span className="badge badge-emerald">{t('footer.schema')}</span>
-            </div>
+            <a className="wordmark" href={pageHref('leaderboard', locale)}>Aventine</a>
+            <p>{zh ? '游戏本地化翻译评测，源自 ' : 'Game localization benchmarks from '}
+              <a href="https://github.com/Drlinglong/Remis">Remis</a>{zh ? '。' : '.'}</p>
           </div>
-
-          {/* Col 2: Four Core Rules */}
           <div>
-            <h4 style={{ fontSize: '13px', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.05em', color: 'var(--text-muted)', marginBottom: '14px', display: 'flex', alignItems: 'center', gap: '6px' }}>
-              <Shield size={14} color="var(--brand-gold)" /> {t('footer.principles')}
-            </h4>
-            <ul style={{ listStyle: 'none', display: 'flex', flexDirection: 'column', gap: '8px', fontSize: '13px', color: 'var(--text-secondary)' }}>
-              <li>{t('footer.p1')}</li><li>{t('footer.p2')}</li><li>{t('footer.p3')}</li><li>{t('footer.p4')}</li>
-            </ul>
+            <h2>{zh ? '浏览' : 'Explore'}</h2>
+            <a href={pageHref('analysis', locale)}>{zh ? '数据分析' : 'Analysis'}</a>
+            <a href={pageHref('methodology', locale)}>{zh ? '评测方法' : 'Methodology'}</a>
+            <a href={pageHref('leaderboard', locale, true)}>{zh ? '2026 年 8 月快照' : 'August 2026 snapshot'}</a>
+            <a href={pageHref('arena', locale)}>{zh ? '9×9 试点存档' : '9×9 pilot archive'}</a>
           </div>
-
-          {/* Col 3: Navigation & Sections */}
           <div>
-            <h4 style={{ fontSize: '13px', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.05em', color: 'var(--text-muted)', marginBottom: '14px', display: 'flex', alignItems: 'center', gap: '6px' }}>
-              <BookOpen size={14} color="var(--brand-blue)" /> {t('footer.quick')}
-            </h4>
-            <ul style={{ listStyle: 'none', display: 'flex', flexDirection: 'column', gap: '8px', fontSize: '13px', color: 'var(--text-secondary)' }}>
-              <li><button onClick={() => onSelectTab('leaderboard')} style={{ color: 'inherit', textAlign: 'left' }}>{t('footer.overview')}</button></li>
-              <li><button onClick={() => onSelectTab('results')} style={{ color: 'inherit', textAlign: 'left' }}>{t('footer.results')}</button></li>
-              <li><a href={`${import.meta.env.BASE_URL}data/${zhEnSource(result).filename}`} target="_blank" rel="noreferrer">{result?.catalog ? (locale === 'zh-CN' ? '📦 增量结果 JSON' : '📦 Incremental results JSON') : t('footer.json')}</a></li>
-              {result?.catalog && <li><a href={`${import.meta.env.BASE_URL}data/v03-zh-en-results.json`} target="_blank" rel="noreferrer">{locale === 'zh-CN' ? '📦 原始结果 JSON' : '📦 Original results JSON'}</a></li>}
-            </ul>
+            <h2>{zh ? '开发者' : 'Developers'}</h2>
+            <a href={repo}>GitHub ↗</a>
+            <a href={repo + '/tree/main/src/remis_aventine/schemas'}>JSON Schemas ↗</a>
+            <a href={repo + '/issues/6'}>{zh ? '评测协议讨论' : 'Protocol discussion'} ↗</a>
+            <a href={repo + '/blob/main/LICENSE'}>AGPL-3.0</a>
           </div>
-
-          {/* Col 4: Repository & Artifacts */}
           <div>
-            <h4 style={{ fontSize: '13px', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.05em', color: 'var(--text-muted)', marginBottom: '14px', display: 'flex', alignItems: 'center', gap: '6px' }}>
-              <GitBranch size={14} color="var(--brand-emerald)" /> {t('footer.ecosystem')}
-            </h4>
-            <ul style={{ listStyle: 'none', display: 'flex', flexDirection: 'column', gap: '8px', fontSize: '13px', color: 'var(--text-secondary)' }}>
-              <li>
-                <a href="https://github.com/Drlinglong/remis-aventine" target="_blank" rel="noreferrer" style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-                  {t('footer.repo')} <ExternalLink size={12} />
-                </a>
-              </li>
-              <li>
-                <a href="https://github.com/Drlinglong/remis-aventine/issues/6" target="_blank" rel="noreferrer" style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-                  {t('footer.issue')} <ExternalLink size={12} />
-                </a>
-              </li>
-              <li>
-                <a href="https://github.com/Drlinglong/remis-aventine/tree/main/src/remis_aventine/schemas" target="_blank" rel="noreferrer" style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-                  {t('footer.contracts')} <ExternalLink size={12} />
-                </a>
-              </li>
-              <li>
-                <a href="https://artificialanalysis.ai" target="_blank" rel="noreferrer" style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', color: 'var(--text-muted)' }}>
-                  {t('footer.reference')} <ExternalLink size={12} />
-                </a>
-              </li>
-            </ul>
+            <h2>{zh ? '原始数据 · JSON' : 'Source data · JSON'}</h2>
+            {sources.map((source) => {
+              const { filename, date } = zhEnSource(source);
+              return <a className="mono" key={filename} href={import.meta.env.BASE_URL + 'data/' + filename} download>{date} ↓</a>;
+            })}
           </div>
-        </div>
-
-        {/* Bottom copyright line */}
-        <div
-          style={{
-            paddingTop: '24px',
-            borderTop: '1px solid var(--border-subtle)',
-            display: 'flex',
-            flexWrap: 'wrap',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            gap: '12px',
-            fontSize: '12px',
-            color: 'var(--text-muted)',
-          }}
-        >
-          <div>
-            {t('footer.copyright')}
-          </div>
-          <span>{result?.catalog ? (locale === 'zh-CN' ? '最近增量结果来源：' : 'Latest incremental source:') : t('footer.source')} <code>{result?.source_commit.slice(0, 7) ?? 'c734ac4'}</code></span>
         </div>
       </div>
     </footer>
   );
-};
+}

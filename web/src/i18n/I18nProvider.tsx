@@ -13,8 +13,8 @@ const en = {
   'a11y.theme': 'Toggle theme', 'a11y.github': 'GitHub Repository', 'a11y.closeManifest': 'Close recipe manifest',
   'search.placeholder': 'Search models', 'search.label': 'Search evaluated models', 'search.empty': 'No evaluated model found.',
   'common.published': 'Published', 'common.top9': 'Top 9', 'common.score': 'Score', 'common.minutes': '{value} min', 'common.notMeasured': 'Not measured',
-  'hero.kicker': 'Aventine · AI-native translation benchmark', 'hero.titleBefore': 'Toward a world ', 'hero.titleEm': 'without language barriers', 'hero.period': '.',
-  'hero.vision': 'Compare complete AI translation recipes for Simplified Chinese and English in both directions. Each recipe records the model and the settings used to prompt, validate, and repair translations.',
+  'hero.kicker': 'Game localization leaderboard', 'hero.origin': 'From', 'hero.titleBefore': 'Toward a world ', 'hero.titleEm': 'without language barriers', 'hero.period': '.',
+  'hero.vision': 'Compare translation quality, reliability and cost ', 'hero.choice': 'to find the right AI model and settings for your game.',
   'hero.explore': 'Explore the leaderboard', 'hero.download': 'Download the results',
   'benchmark.current': 'Current benchmark', 'benchmark.title': 'ZH–EN Core Results', 'benchmark.version': '60% soft preference · 40% hard reliability',
   'benchmark.softDefinition': 'Language quality judged by model reviewers: meaning, fluency, terminology, and style.',
@@ -80,8 +80,8 @@ const zh: Record<TranslationKey, string> = {
   'a11y.theme': '切换明暗主题', 'a11y.github': 'GitHub 代码仓库', 'a11y.closeManifest': '关闭翻译配方清单',
   'search.placeholder': '搜索模型', 'search.label': '搜索已评测模型', 'search.empty': '没有找到已评测模型。',
   'common.published': '已发布', 'common.top9': '前 9 名', 'common.score': '得分', 'common.minutes': '{value} 分钟', 'common.notMeasured': '未测量',
-  'hero.kicker': 'Aventine · AI 原生翻译基准', 'hero.titleBefore': '迈向一个', 'hero.titleEm': '没有语言壁垒的世界', 'hero.period': '。',
-  'hero.vision': '比较简体中文与英语双向翻译的完整 AI 翻译配方。每个配方记录实际使用的模型与提示、校验及修复设置。',
+  'hero.kicker': '游戏本地化翻译榜', 'hero.origin': '源自', 'hero.titleBefore': '迈向一个', 'hero.titleEm': '没有语言壁垒的世界', 'hero.period': '。',
+  'hero.vision': '比较译文质量、可靠性和成本，', 'hero.choice': '为你的游戏选出合适的 AI 模型与配置。',
   'hero.explore': '查看排行榜', 'hero.download': '下载结果',
   'benchmark.current': '当前基准', 'benchmark.title': '中英核心结果', 'benchmark.version': '60% 软偏好 · 40% 硬可靠性',
   'benchmark.softDefinition': '由评审模型判断译文的含义、流畅度、术语与风格等语言质量。',
@@ -152,7 +152,9 @@ export function normalizeLocale(value: string | null | undefined): Locale | null
 function initialLocale(): Locale {
   if (typeof window === 'undefined') return 'en';
   const fromUrl = normalizeLocale(new URLSearchParams(window.location.search).get('lang'));
-  const fromStorage = normalizeLocale(window.localStorage.getItem('aventine-locale'));
+  let fromStorage: Locale | null = null;
+  try { fromStorage = normalizeLocale(window.localStorage.getItem('aventine-locale')); }
+  catch { /* Private browsing may disable storage. */ }
   const fromBrowser = navigator.languages.map(normalizeLocale).find(Boolean) ?? normalizeLocale(navigator.language);
   return fromUrl ?? fromStorage ?? fromBrowser ?? 'en';
 }
@@ -170,7 +172,8 @@ export function I18nProvider({ children }: { children: ReactNode }) {
   const [locale, setLocale] = useState<Locale>(initialLocale);
   useEffect(() => {
     document.documentElement.lang = locale;
-    window.localStorage.setItem('aventine-locale', locale);
+    try { window.localStorage.setItem('aventine-locale', locale); }
+    catch { /* The URL still carries the active language. */ }
     const url = new URL(window.location.href);
     url.searchParams.set('lang', locale);
     window.history.replaceState({}, '', url);

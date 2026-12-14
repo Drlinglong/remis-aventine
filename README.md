@@ -1,39 +1,79 @@
 <p align="center">
-  <img src="docs/assets/brand/aventine-logo-on-light.svg" width="180" alt="Aventine evaluation logo">
+  <img src="docs/assets/brand/aventine-logo-on-light.svg" width="112" alt="Aventine beacon seal">
 </p>
 
 <h1 align="center">Aventine</h1>
 
+<p align="center">
+  <strong>AI translation benchmarks for game localization</strong> · From <a href="https://drlinglong.github.io/Remis/">Remis</a><br>
+  Simplified Chinese ↔ English · v0.3 · 28 published recipes
+</p>
+
+<p align="center">
+  <a href="https://drlinglong.github.io/remis-aventine/"><strong>Leaderboard</strong></a> ·
+  <a href="https://drlinglong.github.io/remis-aventine/?view=analysis">Analysis</a> ·
+  <a href="https://drlinglong.github.io/remis-aventine/?view=methodology">Methodology &amp; data</a> ·
+  <a href="https://drlinglong.github.io/remis-aventine/?lang=zh-CN">中文榜单</a>
+</p>
+
+[![Aventine leaderboard showing the leading recipes with scores, resolved comparisons and generation costs](docs/assets/site/leaderboard.png)](https://drlinglong.github.io/remis-aventine/)
+
+Aventine measures complete translation recipes. Each result belongs to a model revision
+with a particular prompt, glossary, decoding strategy and validation setup. Select two
+rows to compare direction scores, resolved judgments and cost. Open a recipe to find its
+execution identity and the exact release behind it.
+
+## Read the results
+
+In the **25 November 2026** round, GPT-6.2 Sol scored **90.93** and GPT-6.1 Terra
+scored **90.75** on the same frozen exam. Estimated generation costs per bilingual
+run were **$0.245** and **$0.137**, respectively. Judges resolved 37 of 60 soft
+comparisons for Sol and 38 of 60 for Terra. The published aggregates do not
+establish whether this small score gap is significant.
+[Compare these two recipes](https://drlinglong.github.io/remis-aventine/?compare=openai%2Fgpt-6.2-sol%2Copenai%2Fgpt-6.1-terra)
+or inspect the [November results](web/public/data/v03-zh-en-anchors-20261125.json).
+
+- **Coverage** — The [August snapshot](https://drlinglong.github.io/remis-aventine/?view=history)
+  contains 17 models. Four fixed-anchor releases added 11 distinct models. The default
+  view shows the latest release in each product line, currently 23 recipes. Choose
+  **Filters → Select all** for all 28.
+- **Scores** — Each direction combines 60% preference and 40% hard reliability.
+  Both directions carry equal weight. Earlier scores survive rechecks. Different
+  opponent and judge panels make cross-version ordering exploratory.
+- **Costs** — The chart uses full-run generation costs in USD, including labeled token
+  estimates. The two unmetered local runs stay out of the cost frontier. Judge fees
+  are reported separately.
+
+[![Generation cost and bilingual score for 21 of the 23 default recipes, including the seven recipes on the frontier](docs/assets/site/cost-frontier.svg)](https://drlinglong.github.io/remis-aventine/?view=analysis)
+
+[All public JSON](web/public/data) ·
+[Latest round and judge routes (中文)](docs/zh-en-fixed-anchor-panel-20261125.md) ·
+[Generation cost accounting (中文)](docs/zh/developer/openai-generation-cost-estimates.md) ·
+[Scoring guide (中文)](docs/zh/developer/benchmark_scoring_quick_reference.md)
+
+<details>
+<summary>See the Chinese leaderboard, comparison, mobile view and analysis</summary>
+
+[![Aventine 中文榜单与得分分布](docs/assets/site/leaderboard-zh.png)](https://drlinglong.github.io/remis-aventine/?lang=zh-CN)
+
+<p>
+  <img src="docs/assets/site/compare.png" width="75%" alt="Two recipes with their bilingual and directional scores, costs and resolved counts">
+  <img src="docs/assets/site/mobile-zh.png" width="23%" alt="Chinese leaderboard on a phone">
+</p>
+
+[![Interactive quality and cost plot with a selected recipe and release links](docs/assets/site/analysis.png)](https://drlinglong.github.io/remis-aventine/?view=analysis)
+
+</details>
+
+## Build and evaluate
+
 [![CI](https://github.com/Drlinglong/remis-aventine/actions/workflows/ci.yml/badge.svg)](https://github.com/Drlinglong/remis-aventine/actions/workflows/ci.yml)
 [![License: AGPL-3.0](https://img.shields.io/badge/License-AGPL_v3-blue.svg)](LICENSE)
 
-**A public, versioned benchmark for AI translation recipes, built from
-[Remis](https://github.com/Drlinglong/Remis).**
-
-Aventine evaluates complete translation pipelines, not isolated model names. A recipe may include
-a provider, model revision, prompts, decoding settings, context, glossary handling,
-post-processing, repair, and optional deterministic validators.
-
-[Live leaderboard](https://drlinglong.github.io/Remis/aventine/) ·
-[Scoring guide (中文)](docs/zh/developer/benchmark_scoring_quick_reference.md) ·
-[Public result JSON](web/public/data)
-
-## Published benchmark
-
-The v0.3 leaderboard covers Simplified Chinese → English and English → Simplified Chinese.
-As of 25 November 2026, the combined catalog contains 28 models, including the original
-17-model snapshot and subsequent fixed-anchor results. The latest round adds GPT-6.2 Sol,
-GPT-6.1 Terra, and GPT-6.2 Astra, each run through the OpenAI Responses API at medium
-reasoning effort on the same frozen bilingual exam.
-
-Each direction combines 60% soft preference and 40% hard reliability. The bilingual score
-weights both directions equally. Rows retain their evaluation version and judging coverage.
-Cross-version rankings are exploratory. Generation cost estimates are labeled in the
-leaderboard and cost charts. Judging costs are reported separately.
-
-[Latest round and judge routes (中文)](docs/zh-en-fixed-anchor-panel-20261125.md) ·
-[Latest result JSON](web/public/data/v03-zh-en-anchors-20261125.json) ·
-[OpenAI generation cost accounting (中文)](docs/zh/developer/openai-generation-cost-estimates.md)
+The evaluation tools grew out of [Remis](https://github.com/Drlinglong/Remis).
+For the read-only website, start with [local development](web/README.md) and the
+[design and data contract](web/DESIGN.md). The Python workflow below handles
+evaluation, validation and artifact generation.
 
 ## Why Aventine?
 
@@ -232,6 +272,7 @@ tool for regression testing translation recipes.**
 - [本地模型评测（2026-10-01）](docs/local-model-evaluation-2026-10-01.md)
 - [项目历史 · 首届四配方 Remis 试点](docs/zh/developer/first_remis_tournament_2026-07-16.md)
 - [Web development and deployment](web/README.md)
+- [Leaderboard design and data contract](web/DESIGN.md)
 - [Contributing](CONTRIBUTING.md)
 - [Security policy](SECURITY.md)
 

@@ -37,6 +37,19 @@ export const CHANGELOG_DATA: ChangelogItem[] = [
       'A live DeepInfra response at about 29.4 output-token/s triggered quarantine. An explicit amendment moved only unsent work to qualified Fireworks, retaining completed votes and three unconfirmed fallback calls without resending them.',
       'Batch format reliability remains visible: Haiku passed 7/44 raw contracts and 44/44 after existing parsing; Sol passed 44/44 in both stages. Unresolved judgments remain in coverage statistics.',
     ],
+    link: 'https://github.com/Drlinglong/remis-aventine/blob/main/docs/zh-en-fixed-anchor-panel-20261009.md',
+    zh: {
+      date: '2026-10-09',
+      title: 'Haiku 5.5（high）、GPT-6.1 Sol（medium）与显式推理设置',
+      summary: '两项固定锚点评测将目录扩展至25个模型。推理设置和执行身份信息现用于模型名称、图表、搜索、选择与配方详情。',
+      highlights: [
+        '两款模型使用相同的44次生成、76条译文双语试卷。历史分数保持不变；Sol 6.1 成为同产品线的默认选择，Sol 6 仍可手动查看。',
+        '未显式设置推理参数的请求标为“默认配置”，与明确开启或关闭推理区分。GPT-6 Luna 本轮按 high 设置评测。',
+        '裁判端点经过每秒30个输出 token 的预检并固定路由，关闭供应商自动回退。测试过的 MiMo 路由均未达标；Haiku 使用 Luna 与 DeepSeek 主审、Gemini 补裁，Sol 因模型家族回避使用 DeepSeek 与 Gemini。',
+        'DeepInfra 一次响应约为每秒29.4个输出 token，触发后续请求隔离。修订后只将未发出的任务转至通过检查的 Fireworks；已完成票据保留，3条补裁结果及费用仍无法确认且未重发。',
+        '批量格式可靠性单独保留：Haiku 原始格式通过7/44，经现有解析后通过44/44；Sol 两阶段均为44/44。未决裁决仍计入覆盖率说明。',
+      ],
+    },
   },
   {
     id: 'ch-2026-10-01-local-recipes',
@@ -49,6 +62,18 @@ export const CHANGELOG_DATA: ChangelogItem[] = [
       'Fixed anchors and independent priority judges retain unresolved cases. Original scores and both earlier result JSON files remain unchanged.',
       'Local compute cost is unmeasured and excluded from cost ranking; quantization and thinking settings are disclosed as part of each recipe.',
     ],
+    link: 'https://github.com/Drlinglong/remis-aventine/blob/main/docs/local-model-evaluation-2026-10-01.md',
+    zh: {
+      date: '2026-10-01',
+      title: 'Index-Translate 与蒸馏 MiMo 加入中英增量目录',
+      summary: '两款 LM Studio 本地配方加入原有21模型目录，共23款；支持统一搜索、选择、图表和按评分版本查看详情。',
+      highlights: [
+        'Index-Translate 9B Q8_0 与 MiMo V2.6 Distill Qwen 9B Q4_K_S 使用同一冻结的44次生成中英试卷，提示词哈希未变。',
+        '评测沿用固定锚点与独立优先裁判，未决项继续保留。原始结果和前两份增量 JSON 均未覆盖。',
+        '本地计算成本未测量，因此不参与成本比较；量化与思考设置作为配方信息公开。',
+        '这是小样本固定锚点配方比较，不构成统计显著性结论；跨赛程分数尚未校准为同一量尺。',
+      ],
+    },
   },
   {
     id: 'ch-2026-09-25-unified-catalog',
@@ -60,6 +85,16 @@ export const CHANGELOG_DATA: ChangelogItem[] = [
       'All original scores remain unchanged. New model rows retain their incremental score version; cross-version ordering is exploratory rather than calibrated.',
       'Rechecked older models keep both score versions on their detail pages without appearing twice in the model catalog.',
     ],
+    link: 'https://github.com/Drlinglong/remis-aventine/blob/main/docs/zh-en-fixed-anchor-panel-20260925.md',
+    zh: {
+      date: '2026-09-25',
+      title: '四款新配方加入原17模型中英目录',
+      summary: '主表与帕累托图共享21款配方目录。默认选择同产品线较新的版本；两款复测旧配方保留原成绩，并可在详情中查看两版。',
+      highlights: [
+        '历史17款成绩保持不变；新增条目保留各自的增量评分版本。跨版本排序与帕累托关系只供探索，尚未校准成共同量尺。',
+        'GPT-5.6 Luna 与 DeepSeek V4 Flash 的复测成绩不会重复加入目录，也不会覆盖旧成绩；详情页可切换评分版本。',
+      ],
+    },
   },
   {
     id: 'ch-2026-09-25-priority-anchors',
@@ -73,6 +108,18 @@ export const CHANGELOG_DATA: ChangelogItem[] = [
       'Tables and charts share a searchable model selector, defaulting to the latest product-line generation, with add/remove, select all, clear, and reset controls.',
       'Historical scores retain their version. Unresolved cases and unverified judge costs remain visible; Step 5 Preview was skipped.',
     ],
+    link: 'https://github.com/Drlinglong/remis-aventine/blob/main/docs/zh-en-fixed-anchor-panel-20260925.md',
+    zh: {
+      date: '2026-09-25',
+      title: '中英固定锚点成绩与可选模型代际',
+      summary: 'MiMo V2.6 Pro、DeepSeek V4.1 Flash 与 GPT-6 Sol 参加固定锚点评测；GPT-6 Luna、GPT-5.6 Luna 和 DeepSeek V4 Flash 也按同一锚点方案放置。新评分版本与原17模型成绩分开。',
+      highlights: [
+        'MiMo、GPT-6 Luna 与 DeepSeek V4.1 Flash 组成优先裁判池，并执行参赛模型家族回避；Gemini 3.8 Flash 补充缺失或分歧裁决，至少两票一致才计为已决。',
+        '表格与图表共用可搜索的模型选择器，默认选择已识别产品线的较新代际；可添加、移除、全选、清空或恢复默认。',
+        '旧成绩继续保留原评分版本。未决案例和未核实的裁判费用保持可见；报告注明跳过 Step 5 Preview。',
+        '锚点评测按已裁决案例计算分数，并披露覆盖率；它不是拟合出的 Bradley–Terry 评分，小样本也不支持统计显著性结论。',
+      ],
+    },
   },
   {
     id: 'ch-2026-09-25-gpt6-luna',
@@ -87,6 +134,18 @@ export const CHANGELOG_DATA: ChangelogItem[] = [
       'Against GPT-5.6 Luna, English to Chinese improved on the resolved checks; Chinese to English remains mixed, with five of ten sampled soft cases unresolved.',
       'Gemini 3.8 Flash and Grok 4.5 reviewed disputed cases without client-side output caps; unresolved decisions remain outside the score denominator.',
     ],
+    link: 'https://github.com/Drlinglong/remis-aventine/blob/main/docs/zh-en-fixed-anchor-panel-20260925.md',
+    zh: {
+      date: '2026-09-25',
+      title: 'GPT-6 Luna 加入中英固定试卷评测',
+      summary: '通过 OpenRouter 运行 GPT-6 Luna，使用44个匹配提示词、76条译文，并在两个方向各重复两次。方向性结果作为单独跟进记录，不并入原17模型综合榜。',
+      highlights: [
+        '硬性与结构检查得分：中译英76.47%（34项中26项已裁定），英译中89.19%（37项中33项已裁定）。',
+        '与 GPT-5.6 Luna 的已裁定检查相比，英译中有所改善；中译英表现不一，抽样软评测中10项有5项未决。',
+        'Gemini 3.8 Flash 与 Grok 4.5 复核有争议的案例；未决项不计入已裁定分数分母。',
+        '本轮是针对完整翻译配方与固定试卷的单次评测；小样本结果不能外推为普遍语言能力。',
+      ],
+    },
   },
   {
     id: 'ch-2026-08-02-anchored',
@@ -102,22 +161,39 @@ export const CHANGELOG_DATA: ChangelogItem[] = [
       'TranslateGemma 27B IT achieved 39.29 score running on local consumer hardware (<24GB VRAM).',
       'Anchor panel consists of Gemini 3.6 Flash, Gemini 3.5 Flash Lite, and MiMo V2.5.',
     ],
+    link: 'https://github.com/Drlinglong/remis-aventine/blob/main/docs/zh/developer/anchored_tournament_v02.md',
+    zh: {
+      date: '2026-08-02',
+      title: '固定锚点评测 v0.2：Qwen 3.7 Plus 与 TranslateGemma',
+      summary: '旧版更新日志记录了 Qwen 3.7 Plus（high）和本地 Q6_K 的 TranslateGemma 27B IT 参与三锚点 pilot-score-v0.2-anchored 评测。当前仓库可查到的是协议说明，未找到这两项结果对应的完整公开报告，因此此处仅作历史归档。',
+      highlights: [
+        '旧日志所载分数：Qwen 3.7 Plus 为71.12（软偏好57.1%、硬可靠性92.1%）；TranslateGemma 27B IT 为39.29。仓库中没有足够的逐项结果产物供本页复算。',
+        '协议使用 Gemini 3.6 Flash、Gemini 3.5 Flash Lite 与 MiMo V2.5 作为固定锚点；同一锚点批次内的 placement 不等于完整循环赛总榜名次。',
+        '该版本仅用于固定锚点试点；与 v0.1 或其他不同赛程的数字不可直接视为同一量尺。',
+      ],
+    },
   },
   {
     id: 'ch-2026-08-01-nine-pilot',
     date: '01 Aug 2026',
-    title: 'Nine-Model Frontier Pilot: Gemini 3.6 Flash Wins Tournament',
+    title: 'Archived nine-model pilot record',
     category: 'Tournaments',
-    summary: 'Published the first comprehensive 9-model automated round-robin tournament (36 pairs, 21 cases each, 3 repeats) with complete token telemetry and cost accounting.',
-    model_tag: 'Gemini 3.6 Flash',
-    provider: 'Google AI Studio',
-    pilot_score: 84.21,
+    summary: 'An early nine-recipe matrix remains as a historical illustration. Its source explicitly records 15 of 36 unique pairings, with seven cases listed per recorded pair; the other 21 pairings have no result record.',
     highlights: [
-      'Gemini 3.6 Flash (high) takes #1 with 84.21 Pilot Score (73.7% soft win rate, 100% hard pass).',
-      'HY3 ranks #2 with 79.71 score and 72.5% soft win rate, but requires 9.6x higher latency and 98.9k reasoning tokens.',
-      'GPT-5.6 Luna demonstrates highest reasoning token efficiency (174.3s total time, 10.9k reasoning tokens) tied with DeepSeek V4 Flash at 72.8 points.',
-      'Total participant inference cost across 6 paid models: $0.65199.',
+      'Only Gemini 3.6 Flash versus Tencent HY3 retains case-level sample text. Other recorded pairings contain aggregate counts without the case records.',
+      'The old matrix renderer filled missing pairings with rank-based values. Those generated values are not evaluation evidence and are now shown as unrecorded.',
+      'This archive does not establish an overall winner or comparable latency, token, and cost results for all nine recipes.',
     ],
+    zh: {
+      date: '2026-08-01',
+      title: '九配方早期试点记录（历史归档）',
+      summary: '早期九配方矩阵作为历史材料保留。源数据明确记录了36组唯一对阵中的15组，每组列出7个案例；其余21组没有结果记录。',
+      highlights: [
+        '只有 Gemini 3.6 Flash 对 Tencent HY3 保留了案例文本样本。其他已记录对阵仅有汇总计数，没有逐案例记录。',
+        '旧矩阵渲染器曾按列表顺序为缺失对阵生成数值。生成值不是评测证据，现标记为未记录。',
+        '这份归档不足以确定总冠军，也不足以比较九个配方的耗时、Token 和成本。',
+      ],
+    },
   },
   {
     id: 'ch-2026-07-16-first-tournament',
@@ -133,6 +209,17 @@ export const CHANGELOG_DATA: ChangelogItem[] = [
       'Gemma 4 31B finished 2nd (11-4-2 record, 7/7 hard pass).',
       'Validated hard validator veto power against soft preference.',
     ],
+    link: 'https://github.com/Drlinglong/remis-aventine/blob/main/docs/zh/developer/first_remis_tournament_2026-07-16.md',
+    zh: {
+      date: '2026-07-16',
+      title: '首届 Remis 四配方试点评测',
+      summary: '四份经 Remis 生产路径生成的本地配方产物，在同一份7案例冻结样本上进行小规模全循环比较。该结果是工程试点，不是可外推到其他语言、模组或模型版本的通用排行榜。',
+      highlights: [
+        '报告记录的次序为：Qwen 3.6 27B Q4_K_M、Gemma 4 31B QAT Q4_0、TranslateGemma 27B Instruct Q6_K、Nemotron Cascade 2 30B A3B Q4_K_M。前两者硬校验均为7/7通过；具体对阵仍含未决案例。',
+        '裁判为 DeepSeek V4 Pro；硬校验失败先行否决，只有双方合格的案例进入软质量裁决，并使用 A/B 与换序检查。',
+        '报告指出早期请求预算与重试限制曾造成基础设施失败；不能把未决或预算耗尽直接解释为参赛配方失败。',
+      ],
+    },
   },
   {
     id: 'ch-2026-07-15-evidence-alignment',
@@ -145,6 +232,18 @@ export const CHANGELOG_DATA: ChangelogItem[] = [
       'Calibrated against ACES phenomena: negation, numerical, entity substitution, and omission.',
       'Integrated isolated MetricX-24 and xCOMET external evaluation baselines.',
     ],
+    link: 'https://github.com/Drlinglong/remis-aventine/blob/main/docs/zh/developer/judge_provider_comparison_2026-07-15.md',
+    zh: {
+      date: '2026-07-15',
+      title: 'Judge 小样本校准与基线证据对照',
+      summary: '使用同一份 multilingual-48-v1 校准包，对照 DeepSeek V4 Pro、Grok 4.5 与 Gemma 4 31B 识别已知正误译文的表现。它评估的是 Judge，不是翻译模型的通用能力。',
+      highlights: [
+        '报告记录 DeepSeek 与 Grok 的48条有效 base 输出均正确40条（83.3%）；Gemma 有47条有效输出、正确35条（72.9%），另有一次结构化输出失败。',
+        '在该小样本中，三者的 MQM、ACES、Remis synthetic、换序一致性与 false-good 指标各不相同；报告将其用于发现弱点和建立回归基线，不用于宣称普遍优势。',
+        'Grok 的 false-good 较低且位置一致性较高，但重复运行中也出现波动；Gemma 可作低成本 smoke/baseline，但报告不建议它单独担任默认质量闸门。',
+        '文档提示 Judge 的 high confidence 字段尚未校准，不能当成可信概率；真实小样本与外部数据细节留在仓外。',
+      ],
+    },
   },
   {
     id: 'ch-2026-07-14-schema-contracts',
@@ -157,5 +256,17 @@ export const CHANGELOG_DATA: ChangelogItem[] = [
       'Added multi-provider judge runners supporting DeepSeek, xAI Grok, Gemini, and OpenRouter.',
       'Enforced hard validator veto precedence over judge outputs.',
     ],
+    link: 'https://github.com/Drlinglong/remis-aventine/blob/main/docs/zh/developer/README.md',
+    zh: {
+      date: '2026-07-14',
+      title: '版本化 JSON Schema 与多供应商裁判适配器',
+      summary: '项目记录了配方清单、运行结果、裁判判定、指标包与赛事聚合等结构化数据合同，以及可复用的多供应商裁判调用路径。',
+      highlights: [
+        '通过 JSON Schema 校验输入与结果，并显式保留信任边界和失败状态。',
+        '裁判适配器支持 DeepSeek、xAI Grok、Gemini 与 OpenRouter；具体可用模型、结构化输出能力和校准证据应按对应版本文档核对。',
+        '确定性硬校验具有否决优先级，Judge 输出不能推翻硬性失败。',
+        '链接指向开发者文档索引；当前仓库未附这一天发布的独立发布说明。',
+      ],
+    },
   },
 ];
