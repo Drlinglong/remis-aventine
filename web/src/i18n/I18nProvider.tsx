@@ -152,7 +152,9 @@ export function normalizeLocale(value: string | null | undefined): Locale | null
 function initialLocale(): Locale {
   if (typeof window === 'undefined') return 'en';
   const fromUrl = normalizeLocale(new URLSearchParams(window.location.search).get('lang'));
-  const fromStorage = normalizeLocale(window.localStorage.getItem('aventine-locale'));
+  let fromStorage: Locale | null = null;
+  try { fromStorage = normalizeLocale(window.localStorage.getItem('aventine-locale')); }
+  catch { /* Private browsing may disable storage. */ }
   const fromBrowser = navigator.languages.map(normalizeLocale).find(Boolean) ?? normalizeLocale(navigator.language);
   return fromUrl ?? fromStorage ?? fromBrowser ?? 'en';
 }
@@ -170,7 +172,8 @@ export function I18nProvider({ children }: { children: ReactNode }) {
   const [locale, setLocale] = useState<Locale>(initialLocale);
   useEffect(() => {
     document.documentElement.lang = locale;
-    window.localStorage.setItem('aventine-locale', locale);
+    try { window.localStorage.setItem('aventine-locale', locale); }
+    catch { /* The URL still carries the active language. */ }
     const url = new URL(window.location.href);
     url.searchParams.set('lang', locale);
     window.history.replaceState({}, '', url);

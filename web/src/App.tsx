@@ -1,178 +1,94 @@
-import { useEffect, useMemo, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import { Footer } from './components/Footer';
 import { Header } from './components/Header';
-import { ModelDetailPage } from './components/ModelDetailPage';
-import { HeroSection, CredibilityStrip } from './components/HeroSection';
 import { ResultsExplorer } from './components/ResultsExplorer';
-import { MethodologyView } from './components/MethodologyView';
-import { PairwiseHeatmap } from './components/PairwiseHeatmap';
-import { ChangelogTimeline } from './components/ChangelogTimeline';
-import { RecipeDrawer } from './components/RecipeDrawer';
 import { loadZhEnPreview } from './data/zhEnPreview';
 import { buildZhEnCatalog } from './data/zhEnCatalog';
+import { publishedVersions, zhEnSource } from './data/zhEnSource';
+import { pageHref, readView } from './data/navigation';
 import type { ZhEnPreviewArtifact } from './types/zhEnPreview';
-import type { RecipeEntry } from './types/benchmark';
 import { useI18n } from './i18n/I18nProvider';
 
-export const App = () => {
-  const { t, locale } = useI18n();
-  const [activeTab, setActiveTab] = useState('leaderboard');
-  const [isDark, setIsDark] = useState(false);
-  const [historical, setHistorical] = useState<ZhEnPreviewArtifact | null>(null);
-  const [current, setCurrent] = useState<ZhEnPreviewArtifact | null>(null);
-  const [local, setLocal] = useState<ZhEnPreviewArtifact | null>(null);
-  const [october, setOctober] = useState<ZhEnPreviewArtifact | null>(null);
-  const [november, setNovember] = useState<ZhEnPreviewArtifact | null>(null);
-  const [showHistory, setShowHistory] = useState(() => new URLSearchParams(window.location.search).get('view') === 'history');
-  const catalog = useMemo(() => {
-    const available = [historical, current, local, october, november].filter((source): source is ZhEnPreviewArtifact => source !== null);
-    return available.length ? buildZhEnCatalog(available[0], ...available.slice(1)) : null;
-  }, [historical, current, local, october, november]);
-  const result = showHistory ? historical : catalog;
-  const [loadError, setLoadError] = useState<string | null>(null);
-  const [selectedModel, setSelectedModel] = useState<RecipeEntry | null>(null);
-  const [requestedModelId, setRequestedModelId] = useState(() => new URLSearchParams(window.location.search).get('model'));
-  const requestedVersion = new URLSearchParams(window.location.search).get('score_version');
-  const sources = [historical, current, local, october, november];
-  const detailArtifact = sources.find((artifact) => artifact?.score_version === requestedVersion && artifact.profiles.some((profile) => profile.model_id === requestedModelId))
-    ?? sources.find((artifact) => artifact?.profiles.some((profile) => profile.model_id === requestedModelId));
-  const searchProfiles = catalog?.profiles ?? [];
-  const scoreVersions = new Map<string, string>();
-  for (const profile of searchProfiles) scoreVersions.set(profile.model_id, profile.score_version ?? catalog!.score_version);
-  const selectCohort = (history: boolean) => {
-    const url = new URL(window.location.href);
-    url.searchParams.delete('score_version');
-    if (history) url.searchParams.set('view', 'history');
-    else url.searchParams.delete('view');
-    window.history.replaceState({}, '', url);
-    setShowHistory(history);
-  };
+const Methodology = lazy(async () => ({ default: (await import('./components/MethodologyView')).MethodologyView }));
+const Details = lazy(async () => ({ default: (await import('./components/ModelDetailPage')).ModelDetailPage }));
+const Archive = lazy(async () => ({ default: (await import('./components/PairwiseHeatmap')).PairwiseHeatmap }));
+const Changes = lazy(async () => ({ default: (await import('./components/ChangelogTimeline')).ChangelogTimeline }));
 
-  useEffect(() => {
-    document.documentElement.setAttribute('data-theme', isDark ? 'dark' : 'light');
-  }, [isDark]);
-
+function usePublication() {
+  const [sources, setSources] = useState<ZhEnPreviewArtifact[] | null>(null);
   useEffect(() => {
     const controller = new AbortController();
-    Promise.allSettled([loadZhEnPreview(controller.signal), loadZhEnPreview(controller.signal, 'v03-zh-en-anchors-20260925.json'), loadZhEnPreview(controller.signal, 'v03-zh-en-anchors-local-20261001.json'), loadZhEnPreview(controller.signal, 'v03-zh-en-anchors-20261009.json'), loadZhEnPreview(controller.signal, 'v03-zh-en-anchors-20261125.json')])
-      .then(([old, next, localResult, octoberResult, novemberResult]) => {
-        if (controller.signal.aborted) return;
-        if (old.status === 'fulfilled') setHistorical(old.value);
-        if (next.status === 'fulfilled') setCurrent(next.value);
-        if (localResult.status === 'fulfilled') setLocal(localResult.value);
-        if (octoberResult.status === 'fulfilled') setOctober(octoberResult.value);
-        if (novemberResult.status === 'fulfilled') setNovember(novemberResult.value);
-        const failed = [old, next, localResult, octoberResult, novemberResult].find((entry) => entry.status === 'rejected');
-        if (failed?.status === 'rejected') setLoadError(String(failed.reason));
-      })
-      .catch((error: unknown) => {
-        if (!controller.signal.aborted) setLoadError(error instanceof Error ? error.message : String(error));
-      });
+    const requests = publishedVersions.map(async (score_version) => {
+      const file = zhEnSource({ score_version }).filename;
+      const artifact = await loadZhEnPreview(controller.signal, file);
+      return artifact?.score_version === score_version ? artifact : null;
+    });
+    Promise.allSettled(requests).then((results) => {
+      if (!controller.signal.aborted) {
+        setSources(results.flatMap((row) => row.status === 'fulfilled' && row.value ? [row.value] : []));
+      }
+    });
     return () => controller.abort();
   }, []);
+  // A missing early round could otherwise silently promote rechecks into official rows.
+  const catalog = useMemo(() => sources?.length === publishedVersions.length
+    ? buildZhEnCatalog(sources[0], ...sources.slice(1)) : null, [sources]);
+  return { sources, catalog };
+}
 
-  const selectTab = (tab: string) => {
-    const url = new URL(window.location.href);
-    url.searchParams.delete('model');
-    url.searchParams.delete('score_version');
-    window.history.replaceState({}, '', url);
-    setRequestedModelId(null);
-    setActiveTab(tab);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  };
+export default function App() {
+  const { locale } = useI18n();
+  const zh = locale === 'zh-CN';
+  const query = new URLSearchParams(window.location.search);
+  const { page, historical } = readView(query);
+  const modelId = query.get('model');
+  const version = query.get('score_version');
+  const { sources, catalog } = usePublication();
+  const original = sources?.find((source) => source.score_version === publishedVersions[0]);
+  const result = historical ? original : catalog;
+  const versions = sources?.filter((source) => source.profiles.some((p) => p.model_id === modelId)) ?? [];
+  const detail = version ? versions.find((source) => source.score_version === version) : catalog && versions[0];
+  const loading = <p className="notice" role="status">{zh ? '正在读取公开成绩…' : 'Loading published results…'}</p>;
+  const back = pageHref('leaderboard', locale, historical);
 
-  const resultPanel = result ? (
-    <>
-      {current && historical && <div className="tab-group cohort-tabs" aria-label={locale === 'zh-CN' ? '榜单视图' : 'Leaderboard view'}>
-        <button className={`tab-btn ${!showHistory ? 'active' : ''}`} onClick={() => selectCohort(false)}>{locale === 'zh-CN' ? `完整榜单 · ${catalog?.contestant_count} 个模型` : `All models · ${catalog?.contestant_count}`}</button>
-        <button className={`tab-btn ${showHistory ? 'active' : ''}`} onClick={() => selectCohort(true)}>{locale === 'zh-CN' ? '原始快照 · 2026-08' : 'Original snapshot · Aug 2026'}</button>
-      </div>}
-      <ResultsExplorer key={result.catalog ? 'unified-catalog' : result.score_version} artifact={result} />
-    </>
-  ) : (
-    <div className="v03-panel" style={{ padding: 20, marginTop: 24 }}>
-      <strong>{t('results.unavailable')}</strong>
-      {loadError && <p style={{ color: 'var(--text-secondary)', marginTop: 6 }}>{loadError}</p>}
-    </div>
-  );
+  useEffect(() => {
+    const titles = zh
+      ? { leaderboard: '游戏本地化翻译榜', analysis: '数据分析', methodology: '评测方法', arena: '试点评测', changelog: '更新日志' }
+      : { leaderboard: 'Game localization leaderboard', analysis: 'Analysis', methodology: 'Methodology', arena: 'Pilot archive', changelog: 'Changelog' };
+    document.title = (modelId || titles[page]) + ' · Aventine';
+  }, [zh, page, modelId]);
+
+  function content() {
+    if (!modelId && page === 'arena') return <Archive />;
+    if (!modelId && page === 'changelog') return <Changes />;
+    if (!sources) return loading;
+    if (modelId && detail) return (
+      <Details artifact={detail} versions={versions}
+        profile={detail.profiles.find((p) => p.model_id === modelId)!}
+        onBack={() => window.location.assign(back)} />
+    );
+    if (!modelId && page === 'methodology') return <Methodology sources={sources} />;
+    if (modelId || !result) return (
+      <div className="notice" role="alert">
+        <h1>{modelId ? (zh ? '未找到指定版本的配方' : 'Recipe or version unavailable')
+          : (zh ? '公开数据不完整，暂不显示排名' : 'Rankings unavailable while source files are missing')}</h1>
+        <p>{publishedVersions.filter((id) => !sources.some((s) => s.score_version === id))
+          .map((id) => zhEnSource({ score_version: id }).filename).join(' · ')}</p>
+        <a href={window.location.href}>{zh ? '重试' : 'Retry'}</a>
+        <a href={pageHref('methodology', locale)}>{zh ? '查看数据来源' : 'View sources'}</a>
+        {modelId && <a href={back}>{zh ? '返回榜单' : 'Leaderboard'}</a>}
+        {original && !historical && <a href={pageHref('leaderboard', locale, true)}>{zh ? '8 月快照' : 'August snapshot'}</a>}
+      </div>
+    );
+    return <ResultsExplorer artifact={result} analysis={page === 'analysis'} />;
+  }
 
   return (
-    <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column', backgroundColor: 'var(--bg-main)' }}>
-      <Header
-        activeTab={activeTab}
-        onSelectTab={selectTab}
-        isDark={isDark}
-        onToggleTheme={() => setIsDark((current) => !current)}
-        profiles={searchProfiles}
-        scoreVersions={scoreVersions}
-      />
-
-      <main className="container" style={{ flex: 1 }}>
-        {requestedModelId && detailArtifact && (
-          <ModelDetailPage
-            artifact={detailArtifact}
-            profile={detailArtifact.profiles.find((profile) => profile.model_id === requestedModelId)!}
-            versions={sources.filter((artifact): artifact is ZhEnPreviewArtifact => Boolean(artifact?.profiles.some((profile) => profile.model_id === requestedModelId)))}
-            onBack={() => selectTab('leaderboard')}
-          />
-        )}
-        {!requestedModelId && <>
-        {activeTab === 'leaderboard' && (
-          <div className="animate-fade-in">
-            <HeroSection onSelectTab={selectTab} result={result} />
-            <CredibilityStrip />
-            {resultPanel}
-          </div>
-        )}
-
-        {activeTab === 'results' && (
-          <div className="animate-fade-in" style={{ paddingTop: 32 }}>
-            <div style={{ marginBottom: 24 }}>
-              <span className="badge badge-gold" style={{ marginBottom: 8 }}>{t('results.badge')}</span>
-              <h1 className="display-serif" style={{ fontSize: 38, color: 'var(--text-primary)', marginBottom: 8 }}>
-                {t('results.title')}
-              </h1>
-              <p style={{ fontSize: 14, color: 'var(--text-secondary)', maxWidth: 800, lineHeight: 1.5 }}>
-                {t('results.description')}
-              </p>
-            </div>
-            {resultPanel}
-          </div>
-        )}
-
-        {activeTab === 'arena' && (
-          <div className="animate-fade-in" style={{ paddingTop: 32 }}>
-            <div style={{ marginBottom: 24 }}>
-              <span className="badge badge-gold" style={{ marginBottom: 8 }}>{t('arena.badge')}</span>
-              <h1 className="display-serif" style={{ fontSize: 38, color: 'var(--text-primary)', marginBottom: 8 }}>
-                {t('arena.title')}
-              </h1>
-              <p style={{ fontSize: 14, color: 'var(--text-secondary)', maxWidth: 800, lineHeight: 1.5 }}>
-                {t('arena.description')}
-              </p>
-            </div>
-            <PairwiseHeatmap onSelectModel={setSelectedModel} />
-          </div>
-        )}
-
-        {activeTab === 'methodology' && (
-          <div className="animate-fade-in" style={{ paddingTop: 32 }}>
-            <MethodologyView />
-          </div>
-        )}
-
-        {activeTab === 'changelog' && (
-          <div className="animate-fade-in" style={{ paddingTop: 32 }}>
-            <ChangelogTimeline />
-          </div>
-        )}
-        </>}
-      </main>
-
-      <Footer onSelectTab={selectTab} result={detailArtifact ?? result} />
-      <RecipeDrawer recipe={selectedModel} onClose={() => setSelectedModel(null)} onSelectTab={selectTab} />
-    </div>
+    <>
+      <a className="skip" href="#main">{zh ? '跳至正文' : 'Skip to content'}</a>
+      <Header page={page} historical={historical} profiles={catalog?.profiles ?? original?.profiles ?? []} />
+      <main id="main" className="container"><Suspense fallback={loading}>{content()}</Suspense></main>
+      <Footer sources={sources ?? []} />
+    </>
   );
-};
-
-export default App;
+}

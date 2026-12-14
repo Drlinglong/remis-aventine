@@ -1,19 +1,20 @@
 import type { PairwiseCell } from '../types/benchmark';
 
-// 9 Pilot models matrix
-export const PILOT_MODEL_IDS = [
-  'remis.google-ai-studio.gemini-3-6-flash.high',
-  'remis.openrouter.tencent-hy3.high',
-  'remis.openrouter.deepseek-v4-flash.high',
-  'remis.openrouter.gpt-5-6-luna.high',
-  'remis.google-ai-studio.gemini-3-5-flash-lite.high',
-  'remis.google-ai-studio.gemma-4-31b.reasoning',
-  'remis.openrouter.nemotron-3-ultra-550b.high',
-  'remis.openrouter.ling-3-0-flash.reasoning',
-  'remis.openrouter.mimo-v2-5.reasoning',
-];
+// Static pilot labels alone. No generated data from the old demo catalog.
+export const pilotLabels: Record<string, string> = {
+  'remis.google-ai-studio.gemini-3-6-flash.high': 'Gemini 3.6 Flash (high)',
+  'remis.openrouter.tencent-hy3.high': 'HY3 (high)',
+  'remis.openrouter.deepseek-v4-flash.high': 'DeepSeek V4 Flash (high)',
+  'remis.openrouter.gpt-5-6-luna.high': 'GPT-5.6 Luna (high)',
+  'remis.google-ai-studio.gemini-3-5-flash-lite.high': 'Gemini 3.5 Flash Lite (high)',
+  'remis.google-ai-studio.gemma-4-31b.reasoning': 'Gemma 4 31B (reasoning)',
+  'remis.openrouter.nemotron-3-ultra-550b.high': 'Nemotron 3 Ultra 550B (high)',
+  'remis.openrouter.ling-3-0-flash.reasoning': 'Ling 3.0 Flash (reasoning)',
+  'remis.openrouter.mimo-v2-5.reasoning': 'MiMo V2.5 (reasoning)',
+};
+export const PILOT_MODEL_IDS = Object.keys(pilotLabels);
 
-export const PAIRWISE_MATRIX_DATA: Record<string, Record<string, PairwiseCell>> = {
+const PAIRWISE_MATRIX_DATA: Partial<Record<string, Partial<Record<string, PairwiseCell>>>> = {
   'remis.google-ai-studio.gemini-3-6-flash.high': {
     'remis.google-ai-studio.gemini-3-6-flash.high': {
       left_id: 'remis.google-ai-studio.gemini-3-6-flash.high',
@@ -242,87 +243,22 @@ export const PAIRWISE_MATRIX_DATA: Record<string, Record<string, PairwiseCell>> 
   },
 };
 
-// Generate full symmetrical matrix for remaining items
-PILOT_MODEL_IDS.forEach((leftId) => {
-  if (!PAIRWISE_MATRIX_DATA[leftId]) {
-    PAIRWISE_MATRIX_DATA[leftId] = {};
-  }
-  PILOT_MODEL_IDS.forEach((rightId) => {
-    if (leftId === rightId) {
-      PAIRWISE_MATRIX_DATA[leftId][rightId] = {
-        left_id: leftId,
-        right_id: rightId,
-        left_wins: 0,
-        right_wins: 0,
-        ties: 7,
-        unresolved: 0,
-        total_cases: 7,
-        win_rate: 0.5,
-        status: 'self',
-      };
-    } else if (!PAIRWISE_MATRIX_DATA[leftId][rightId]) {
-      const inverse = PAIRWISE_MATRIX_DATA[rightId]?.[leftId];
-      if (inverse) {
-        PAIRWISE_MATRIX_DATA[leftId][rightId] = {
-          left_id: leftId,
-          right_id: rightId,
-          left_wins: inverse.right_wins,
-          right_wins: inverse.left_wins,
-          ties: inverse.ties,
-          unresolved: inverse.unresolved,
-          total_cases: inverse.total_cases,
-          win_rate:
-            inverse.left_wins + inverse.right_wins > 0
-              ? Number((inverse.right_wins / (inverse.left_wins + inverse.right_wins)).toFixed(2))
-              : 0.5,
-          status: 'completed',
-        };
-      } else {
-        const leftRank = PILOT_MODEL_IDS.indexOf(leftId);
-        const rightRank = PILOT_MODEL_IDS.indexOf(rightId);
-        const diff = rightRank - leftRank;
-        let lWins = 0;
-        let rWins = 0;
-        let ties = 1;
-        let unres = 1;
-
-        if (diff > 3) {
-          lWins = 4;
-          rWins = 0;
-          ties = 1;
-          unres = 2;
-        } else if (diff > 0) {
-          lWins = 3;
-          rWins = 1;
-          ties = 2;
-          unres = 1;
-        } else if (diff === 0) {
-          ties = 5;
-          unres = 2;
-        } else if (diff < -3) {
-          lWins = 0;
-          rWins = 4;
-          ties = 1;
-          unres = 2;
-        } else {
-          lWins = 1;
-          rWins = 3;
-          ties = 2;
-          unres = 1;
-        }
-
-        PAIRWISE_MATRIX_DATA[leftId][rightId] = {
-          left_id: leftId,
-          right_id: rightId,
-          left_wins: lWins,
-          right_wins: rWins,
-          ties,
-          unresolved: unres,
-          total_cases: 7,
-          win_rate: lWins + rWins > 0 ? Number((lWins / (lWins + rWins)).toFixed(2)) : 0.5,
-          status: 'completed',
-        };
-      }
-    }
-  });
-});
+// Reverse only observed pairings. Unknown cells must stay empty.
+export function recordedPair(left: string, right: string): PairwiseCell | undefined {
+  if (left === right) return;
+  const direct = PAIRWISE_MATRIX_DATA[left]?.[right];
+  const inverse = PAIRWISE_MATRIX_DATA[right]?.[left];
+  if (!inverse || direct?.cases) return direct;
+  const decided = inverse.left_wins + inverse.right_wins;
+  const counts = direct ?? {
+    ...inverse, left_id: left, right_id: right, left_wins: inverse.right_wins, right_wins: inverse.left_wins,
+    win_rate: decided ? inverse.right_wins / decided : 0.5,
+  };
+  return {
+    ...counts,
+    cases: inverse.cases?.map((sample) => ({
+      ...sample, candidate_a: sample.candidate_b, candidate_b: sample.candidate_a,
+      verdict: sample.verdict === 'left_win' ? 'right_win' : sample.verdict === 'right_win' ? 'left_win' : sample.verdict,
+    })),
+  };
+}
