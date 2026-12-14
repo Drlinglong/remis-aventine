@@ -80,6 +80,35 @@ def test_builds_incomplete_18_direction_profile_without_renormalizing() -> None:
     assert profiles["left"]["telemetry"]["cost_usd"] == 0.01
 
 
+@pytest.mark.parametrize(("verdict", "score"), [("neither", 0), ("tie", 50)])
+def test_audited_soft_draw_and_double_loss(verdict: str, score: int) -> None:
+    from remis_aventine.dual_judge import JudgeIdentity, plan_dual_judge, summarize_dual_judge
+
+    left = _run("left", "family-left")
+    right = _run("right", "family-right")
+    match = _match(left, right)
+    pack = match["pack"]
+    del pack["sha256"]
+    cases = pack["soft_judge_cases"]
+    cases[0].update(stratum="en->zh-CN:flavor", candidate_families=["family-left", "family-right"])
+    pack["sha256"] = _sha(pack)
+    plan = plan_dual_judge(
+        cases, JudgeIdentity("j1", "one"), JudgeIdentity("j2", "two"), seed=1, audit_rate=1
+    )
+    votes = [{"call_id": call["id"], "verdict": verdict} for call in plan["calls"]]
+    assert len(votes) == 4
+    summary = summarize_dual_judge(plan, votes)
+    assert summary["resolved_count"] == 1
+    match["judge_report"].update(cases_sha256=_sha(cases), summary=summary)
+    result = build_v03_leaderboard([left, right], [match])
+    assert len(result["profiles"]) == 2
+    for profile in result["profiles"]:
+        direction = profile["scores"]["direction_components"]["en->zh-CN"]
+        assert direction["soft_preference"]["score"] == score
+        assert direction["soft_preference"]["coverage"] == 1
+        assert direction["hard_format"]["score"] == 100
+
+
 def test_structural_disagreement_remains_unresolved_hard_coverage() -> None:
     left = _run("left", "family-left", route="structural_judges")
     right = _run("right", "family-right")

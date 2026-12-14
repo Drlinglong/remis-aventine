@@ -966,3 +966,18 @@ def test_judge_failure_classification_for_structured_output(content, failure_typ
         DeepSeekJudge("test-key", opener=opener, retries=0).evaluate(_case())
 
     assert exc_info.value.failure_type == failure_type
+
+
+def test_soft_pairwise_language_scope():
+    from remis_aventine.judge import SYSTEM_PROMPT, system_prompt_for
+
+    assert system_prompt_for({"evaluation_mode": "single"}) == SYSTEM_PROMPT
+    assert system_prompt_for({"evaluation_mode": "single", "evaluation_scope": "structural"}) == SYSTEM_PROMPT
+    soft = system_prompt_for({"evaluation_mode": "pairwise"})
+    assert soft == system_prompt_for({"gold": {"mode": "pairwise"}})
+    assert "Ignore formatting defects entirely" in soft
+    assert "changed condition" in soft
+    assert "broken protected tokens" not in soft
+    assert "neither even if one is less bad" in soft
+    assert "If evidence is insufficient to judge, use uncertain" in soft
+    assert "If both meet it" in soft

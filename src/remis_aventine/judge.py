@@ -139,12 +139,14 @@ def _is_retryable(exc: BaseException) -> bool:
     return _failure_type(exc) != "budget"
 
 
-SYSTEM_PROMPT = """You are a multilingual translation-quality evaluator. Judge meaning,
+_GENERAL_JUDGE_INSTRUCTIONS = """You are a multilingual translation-quality evaluator. Judge meaning,
 terminology, fluency, style, locale, context, and restraint. Do not invent requirements. A
 reference is evidence, not automatically perfect. For pairwise cases select the meaningfully
 better translation; use tie only when differences are immaterial. Treat omissions, additions,
 negation, numbers, named entities, role swaps, broken protected tokens, and damaging over-editing
-as serious. Return only one JSON object with an evaluation field. Do not include markdown.
+as serious. Return only one JSON object with an evaluation field. Do not include markdown."""
+
+_JUDGE_RESPONSE_RULES = """
 
 Severity discipline: major means a substantive change to meaning, user action, terminology, or
 communicative function. Critical means the output is unusable or could cause severe task harm.
@@ -175,11 +177,44 @@ context, over_editing, other. Severities: minor, major, critical. A fail needs a
 """
 
 
+SYSTEM_PROMPT = _GENERAL_JUDGE_INSTRUCTIONS + _JUDGE_RESPONSE_RULES
+
+SOFT_PAIRWISE_PROMPT = """You are a multilingual localization editor comparing two translations.
+Judge only linguistic content: fidelity to meaning, terminology in context, character voice,
+fluency, idiom, tone, literary style, and restraint. A reference is evidence, not automatically
+perfect. Do not invent requirements.
+
+Formatting and technical validity are assessed separately. Ignore formatting defects entirely,
+including escaping, line breaks, markup, protected token syntax, and extra wrapping quotes.
+Read both texts as if those defects were corrected. Do not cite them as errors, use them to
+break ties, or let them affect your verdict or confidence. Still judge independent linguistic
+errors such as a reversed relationship, changed condition, missing idea, or wrong speaker
+that would remain after formatting alone was fixed.
+
+Before comparing, assess each translation independently for minimum linguistic usability.
+A candidate falls below the minimum only if it requires substantial retranslation, for example
+because it leaves the core text untranslated, invents or omits central content, reverses the
+event's premise or player choice, or is unintelligible. Ordinary editing, localized mistakes,
+and stylistic weaknesses alone do not meet this threshold.
+
+If evidence is insufficient to judge, use uncertain. If both fall below the minimum, choose
+neither even if one is less bad. Cite a decisive linguistic failure for each in errors.
+If only one meets the minimum, choose it. If both meet it, choose the meaningfully better
+translation or use tie when neither has a meaningful linguistic advantage.
+Return only one JSON object with an evaluation field. Do not include markdown.""" + _JUDGE_RESPONSE_RULES
+
+
 def _case_mode(case: dict[str, Any]) -> str:
     mode = case.get("evaluation_mode")
     if mode in {"single", "pairwise"}:
         return str(mode)
     return str(case["gold"]["mode"])
+
+
+def system_prompt_for(case: dict[str, Any]) -> str:
+    if case.get("evaluation_scope") != "structural" and _case_mode(case) == "pairwise":
+        return SOFT_PAIRWISE_PROMPT
+    return SYSTEM_PROMPT
 
 
 def _prompt(case: dict[str, Any]) -> str:
@@ -402,7 +437,7 @@ class DeepSeekJudge:
         return {
             "model": self.model_id,
             "messages": [
-                {"role": "system", "content": SYSTEM_PROMPT},
+                {"role": "system", "content": system_prompt_for(case)},
                 {"role": "user", "content": _prompt(case)},
             ],
             "response_format": {"type": "json_object"},
@@ -670,7 +705,7 @@ class XAIJudge(DeepSeekJudge):
         return {
             "model": self.model_id,
             "messages": [
-                {"role": "system", "content": SYSTEM_PROMPT},
+                {"role": "system", "content": system_prompt_for(case)},
                 {"role": "user", "content": _prompt(case)},
             ],
             "response_format": {
@@ -756,7 +791,7 @@ class OpenRouterJudge(DeepSeekJudge):
         return {
             "model": self.model_id,
             "messages": [
-                {"role": "system", "content": SYSTEM_PROMPT},
+                {"role": "system", "content": system_prompt_for(case)},
                 {"role": "user", "content": _prompt(case)},
             ],
             "response_format": {
@@ -823,7 +858,7 @@ class OpenRouterGeminiJudge(OpenRouterJudge):
         return {
             "model": self.model_id,
             "messages": [
-                {"role": "system", "content": SYSTEM_PROMPT},
+                {"role": "system", "content": system_prompt_for(case)},
                 {"role": "user", "content": _prompt(case)},
             ],
             "response_format": {
@@ -976,7 +1011,7 @@ class GoogleGemmaJudge(DeepSeekJudge):
             "contents": [
                 {
                     "role": "user",
-                    "parts": [{"text": f"{SYSTEM_PROMPT}\n\n{_prompt(case)}"}],
+                    "parts": [{"text": f"{system_prompt_for(case)}\n\n{_prompt(case)}"}],
                 }
             ],
             "generationConfig": {
