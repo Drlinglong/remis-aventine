@@ -76,8 +76,8 @@ def classify_structural_result(
     """Separate recipe recovery, deterministic failure, and judgeable suspicion.
 
     Error-level variable-count findings are deliberately routed to structural
-    adjudication when the final text remains syntactically legal. Other
-    error-level findings remain hard failures.
+    adjudication when the final text remains syntactically legal. Missing
+    literal newline escapes and other error-level findings are hard failures.
     """
     if not isinstance(raw_contract_pass, bool) or not isinstance(final_contract_pass, bool):
         raise ValueError("Contract pass fields must be booleans.")
@@ -89,6 +89,17 @@ def classify_structural_result(
 
     if not final_contract_pass:
         deterministic_failures.append({"code": "final_contract_failure"})
+
+    expected_escaped_newlines = (source or "").count(r"\n")
+    actual_escaped_newlines = final_output.count(r"\n")
+    if actual_escaped_newlines < expected_escaped_newlines:
+        deterministic_failures.append(
+            {
+                "code": "missing_literal_newline_escape",
+                "expected_count": expected_escaped_newlines,
+                "actual_count": actual_escaped_newlines,
+            }
+        )
 
     for finding in findings:
         code = finding.get("code")
