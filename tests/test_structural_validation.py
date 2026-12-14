@@ -43,6 +43,51 @@ def test_legal_variable_count_change_goes_to_two_structural_judges() -> None:
     assert unresolved["hard_pass"] is None
 
 
+@pytest.mark.parametrize("replacement", ["", "\n", "\r\n"])
+def test_missing_literal_newline_escape_is_deterministic_failure(replacement: str) -> None:
+    result = classify_structural_result(
+        source=r"[Name] First\nSecond\nThird",
+        raw_contract_pass=True,
+        final_contract_pass=True,
+        final_output=rf"第一句\n第二句{replacement}第三句",
+        validator_findings=[{"level": "error", "code": "validation_variable_parity_mismatch"}],
+    )
+
+    assert result["route"] == "hard_fail"
+    assert result["hard_pass"] is False
+    assert result["deterministic_failures"] == [
+        {"code": "missing_literal_newline_escape", "expected_count": 2, "actual_count": 1}
+    ]
+    with pytest.raises(ValueError, match="only valid"):
+        resolve_structural_judges(result, ["acceptable", "acceptable"])
+
+
+def test_literal_newline_escape_inside_protected_token_is_counted() -> None:
+    result = classify_structural_result(
+        source=r"$first\nsecond$",
+        raw_contract_pass=True,
+        final_contract_pass=True,
+        final_output="$firstsecond$",
+    )
+
+    assert result["route"] == "hard_fail"
+    assert result["deterministic_failures"] == [
+        {"code": "missing_literal_newline_escape", "expected_count": 1, "actual_count": 0}
+    ]
+
+
+def test_added_literal_newline_escape_remains_judgeable() -> None:
+    result = classify_structural_result(
+        source=r"First\nSecond",
+        raw_contract_pass=True,
+        final_contract_pass=True,
+        final_output=r"第一句\n\n第二句",
+    )
+
+    assert result["route"] == "structural_judges"
+    assert resolve_structural_judges(result, ["acceptable", "acceptable"])["hard_pass"] is True
+
+
 def test_parser_recovery_is_recorded_without_failing_final_delivery() -> None:
     result = classify_structural_result(
         source="[[*QT*]]Text[[*QT*]]",
