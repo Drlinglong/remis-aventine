@@ -76,13 +76,44 @@ async function finishMotion(page) {
   await page.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished.catch(() => {}))));
 }
 
+async function firstScreen(page, lang, rows) {
+  const intro = page.locator('.board-intro');
+  assert.equal(await intro.locator('h1').textContent(), lang === 'en'
+    ? 'Toward a world without language barriers.' : '迈向一个没有语言壁垒的世界。');
+  const originLink = intro.getByRole('link', { name: /Remis/ });
+  assert.equal(await originLink.getAttribute('href'), 'https://drlinglong.github.io/Remis/');
+  assert.ok(await originLink.isVisible());
+  assert.equal(await intro.locator('h1').evaluate((heading) => Math.round(
+    heading.getBoundingClientRect().height / parseFloat(getComputedStyle(heading).lineHeight))), 2);
+  const visible = await page.locator('.entry').evaluateAll((items) => items.filter((item) =>
+    item.getBoundingClientRect().top >= 0 && item.getBoundingClientRect().bottom <= innerHeight && ['.col-name', '.col-cost', '.col-score'].every(
+      (key) => item.querySelector(key).getBoundingClientRect().width > 0)).length);
+  assert.ok(visible >= rows, lang + ' at ' + page.viewportSize().width + 'px has ' + visible + ' full rows');
+}
+
 async function leaderboard(page, original, catalog) {
   await visit(page);
   const defaults = await readBoard(page);
   assert.equal(defaults.length, 23);
   assert.equal(defaults[0].id, 'openai/gpt-5.6-sol-pro');
   await assertRankings(page, catalog.filter((p) => defaults.some((row) => row.id === p.model_id)));
+  await firstScreen(page, 'en', 5);
   await shot(page, 'leaderboard');
+  const readout = page.locator('.board-intro .strip-reading');
+  assert.equal(await readout.locator('b').textContent(), defaults[11].score);
+  await page.locator('.entry-toggle').first().focus();
+  assert.equal(await readout.locator('b').textContent(), defaults[0].score);
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await firstScreen(page, 'en', 3);
+  await page.setViewportSize({ width: 1440, height: 950 });
+  await visit(page, 'lang=zh-CN');
+  await firstScreen(page, 'zh-CN', 5);
+  await shot(page, 'leaderboard-zh');
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await firstScreen(page, 'zh-CN', 3);
+  await page.setViewportSize({ width: 1440, height: 950 });
+  await visit(page);
+  console.log('PASS original bilingual headline, Remis link, score readout and visible laptop rankings');
   await page.locator('.filter').click();
   const releases = await page.locator('.select-actions option:not(:disabled)').allTextContents();
   assert.deepEqual(releases, ['2026-08-30', '2026-09-25', '2026-10-01', '2026-10-09', '2026-11-25']);
@@ -211,6 +242,7 @@ async function figures(page) {
 async function narrow() {
   const phone = await pageFor(390, 844, 'zh-CN', { reducedMotion: 'reduce', deviceScaleFactor: 2 });
   await visit(phone, 'lang=zh-CN');
+  await firstScreen(phone, 'zh-CN', 4);
   await shot(phone, 'mobile-zh');
   await phone.locator('.mobile-chart').tap();
   assert.equal(await phone.locator('dialog .strip i').count(), 23);
@@ -231,6 +263,7 @@ async function narrow() {
   await phone.keyboard.press('Escape');
   await phone.locator('.icon.lang').tap();
   assert.equal(await phone.locator('html').getAttribute('lang'), 'en');
+  await firstScreen(phone, 'en', 4);
   await phone.getByLabel('Toggle theme').tap();
   assert.equal(await phone.locator('html').getAttribute('data-theme'), 'dark');
   await phone.locator('.menu-trigger').tap();
@@ -246,6 +279,7 @@ async function narrow() {
       'model=xiaomi%2Fmimo-v2.6-distill-qwen-9b-q4_k_s', 'model=openai%2Fgpt-5.6-luna']) {
       await visit(tiny, 'lang=' + lang + '&' + query);
       if (query === '') {
+        await firstScreen(tiny, lang, 2);
         await tiny.locator('tbody[data-model*="distill"] .entry-toggle').tap();
         await fits(tiny);
       }

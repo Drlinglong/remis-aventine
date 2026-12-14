@@ -5,7 +5,7 @@
 <h1 align="center">Aventine</h1>
 
 <p align="center">
-  <strong>AI translation benchmarks for game localization</strong><br>
+  <strong>AI translation benchmarks for game localization</strong> · From <a href="https://drlinglong.github.io/Remis/">Remis</a><br>
   Simplified Chinese ↔ English · v0.3 · 28 published recipes
 </p>
 
@@ -16,7 +16,7 @@
   <a href="https://drlinglong.github.io/remis-aventine/?lang=zh-CN">中文榜单</a>
 </p>
 
-[![Aventine leaderboard showing the top eight default recipes with scores, resolved comparisons and generation costs](docs/assets/site/leaderboard.png)](https://drlinglong.github.io/remis-aventine/)
+[![Aventine leaderboard showing the leading recipes with scores, resolved comparisons and generation costs](docs/assets/site/leaderboard.png)](https://drlinglong.github.io/remis-aventine/)
 
 Aventine measures complete translation recipes. Each result belongs to a model revision
 with a particular prompt, glossary, decoding strategy and validation setup. Select two
@@ -52,7 +52,9 @@ or inspect the [November results](web/public/data/v03-zh-en-anchors-20261125.jso
 [Scoring guide (中文)](docs/zh/developer/benchmark_scoring_quick_reference.md)
 
 <details>
-<summary>See the comparison, mobile view and analysis</summary>
+<summary>See the Chinese leaderboard, comparison, mobile view and analysis</summary>
+
+[![Aventine 中文榜单与得分分布](docs/assets/site/leaderboard-zh.png)](https://drlinglong.github.io/remis-aventine/?lang=zh-CN)
 
 <p>
   <img src="docs/assets/site/compare.png" width="75%" alt="Two recipes with their bilingual and directional scores, costs and resolved counts">

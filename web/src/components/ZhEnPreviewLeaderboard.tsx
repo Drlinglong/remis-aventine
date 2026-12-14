@@ -14,6 +14,7 @@ import type { ZhEnPreviewArtifact, ZhEnPreviewProfile as Profile } from '../type
 import { Distribution, Identity, RowDetails, RunCost } from './BoardFigures';
 import { Modal } from './Modal';
 import { CompareRecipes } from './CompareRecipes';
+import { HeroSection } from './HeroSection';
 
 function useReorder(order: string, layout: string) {
   const ref = useRef<HTMLTableElement>(null);
@@ -129,16 +130,12 @@ export function ZhEnPreviewLeaderboard({ artifact, profiles, selector, reset }: 
     <section className="board">
       <header className="board-intro">
         <div>
-          <div className="kicker">
-            <span className="rule" />{zh ? 'AI 翻译评测' : 'AI translation benchmark'}
-            <span className="version">v0.3</span>
-          </div>
-          <h1>{zh ? '游戏本地化翻译榜' : 'Game localization leaderboard'}</h1>
+          <HeroSection />
           <div className="scope-line">
             <span>{zh ? '简体中文 ↔ 英语' : 'Simplified Chinese ↔ English'}</span>
             <span>{profiles.length} / {count} {zh ? '条配方' : 'recipes'}</span>
             <label className="edition">
-              <span>{history ? (zh ? '原始快照' : 'Original snapshot') : (zh ? '更新于' : 'Updated')} {' '}
+              <span><b>v0.3</b>{history && (zh ? '原始快照' : 'Snapshot')}{' '}
                 <time dateTime={date}>{new Date(date + 'T00:00:00').toLocaleDateString(zh ? 'zh-CN' : 'en-GB',
                   { year: 'numeric', month: 'short', day: 'numeric' })}</time> <ChevronDown size={13} /></span>
               <select value={history ? 'history' : 'current'} aria-label={zh ? '榜单版本' : 'Leaderboard edition'}

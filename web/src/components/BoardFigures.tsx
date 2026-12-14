@@ -22,18 +22,22 @@ export function Distribution({ rows, active }: { rows: BoardRow[]; active: strin
     return { ...row, lane };
   });
   const highlighted = points.find((r) => r.profile.model_id === active);
+  const marker = highlighted?.score ?? mid;
   return <figure className="distribution">
     <figcaption>
-      <span>{zh ? '得分分布' : 'Score distribution'} · {rows.length}</span>
-      <span>{highlighted ? zhEnBaseName(highlighted.profile) : zh ? '中位数' : 'Median'}
-        {' '}<b>{(highlighted?.score ?? mid)?.toFixed(2) ?? '—'}</b></span>
+      <span>{zh ? '得分分布' : 'Score distribution'} <small>{zh ? rows.length + ' 条配方' : rows.length + (rows.length === 1 ? ' recipe' : ' recipes')}</small></span>
+      <span className="strip-reading">
+        <span>{highlighted ? zhEnBaseName(highlighted.profile) : zh ? '中位数' : 'Median'}</span>
+        <b>{marker?.toFixed(2) ?? '—'}</b>
+      </span>
     </figcaption>
     <div className="strip" aria-hidden="true">
       {[0, 25, 50, 75, 100].map((v) => <span key={v} style={{ left: v + '%' }}>{v}</span>)}
+      {marker !== undefined && <div className="strip-marker" style={{ left: marker + '%' }} />}
       {points.map(({ profile, score, lane }) => <i key={profile.model_id}
         className={profile.model_id === active ? 'active' : ''}
         title={zhEnBaseName(profile) + ' · ' + score.toFixed(2)}
-        style={{ left: score + '%', bottom: (6 + lane * Math.min(10, 38 / ends.length)) + 'px' }} />)}
+        style={{ left: score + '%', bottom: (9 + lane * Math.min(16, 72 / ends.length)) + 'px' }} />)}
     </div>
   </figure>;
 }

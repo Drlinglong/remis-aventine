@@ -2,8 +2,25 @@
 
 Aventine is a game localization leaderboard people can bookmark, inspect and cite.
 The first screen answers which translation recipes score well, what they cost and
-which language directions the numbers cover. The table carries the visual weight.
+which language directions the numbers cover. The headline gives the work a purpose.
 A paper can link to this product. Its narrative and promotion belong with the paper.
+
+## The first screen
+
+Keep the original line “Toward a world without language barriers.” and its
+Chinese counterpart “迈向一个没有语言壁垒的世界。” Give the words a clear
+two-line rhythm in ink and gold. Pair them with one sentence about choosing a
+model and settings for a game by comparing quality, reliability and cost.
+
+Name the leaderboard and link to [Remis](https://drlinglong.github.io/Remis/)
+above the headline in both languages. “From Remis” and “源自 Remis” describe
+[where the project began](../docs/zh/developer/vision_and_workflow.md).
+Aventine keeps its own name and visual identity.
+
+The score distribution shares the opening with the headline on wide screens.
+Show the median until a reader points to or focuses a row. Preserve access to
+the plot on phones. Check that three complete rows, including cost, are visible
+at 1280 × 720 and four at 390 × 844 in the default view.
 
 ## Reading order
 
