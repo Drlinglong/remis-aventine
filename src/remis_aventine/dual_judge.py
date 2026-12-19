@@ -186,6 +186,7 @@ def summarize_dual_judge(
 ) -> dict[str, Any]:
     """Resolve only agreement that survives available orientation checks."""
     all_calls = [*plan["calls"], *(followups or [])]
+    failed = {result.get("call_id") for result in results if result.get("execution_failure")}
     result_by_call = {
         result.get("call_id"): result
         for result in results
@@ -230,6 +231,8 @@ def summarize_dual_judge(
                 "call_count": len(available),
             }
         )
+        if any(call["id"] in failed for call in calls):
+            decisions[-1]["judge_failed"] = True
     resolved_count = sum(decision["resolved"] for decision in decisions)
     position_checks = sum(
         len(decision["judge_position_consistency"])

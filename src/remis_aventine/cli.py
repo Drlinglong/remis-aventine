@@ -42,6 +42,8 @@ from remis_aventine.metric_calibration import (
     write_metric_calibration_report,
 )
 from remis_aventine.pilot_aggregate import PilotAggregateError, write_pilot_aggregate
+from remis_aventine.preference_pack import build_preference_pack
+from remis_aventine.preference_report import build_preference_report
 from remis_aventine.remis_pairwise import (
     RemisPairwiseError,
     build_remis_pairwise_pack,
@@ -157,11 +159,16 @@ def build_parser() -> argparse.ArgumentParser:
 
     remis_pairwise_parser = subparsers.add_parser(
         "build-remis-pairwise-pack",
-        help="Build a hard-veto-aware judge pack from two adapted Remis runs.",
+        help="Compare the language of aligned Remis outputs independently of format checks.",
     )
     remis_pairwise_parser.add_argument("left", type=Path)
     remis_pairwise_parser.add_argument("right", type=Path)
     remis_pairwise_parser.add_argument("output", type=Path)
+    remis_pairwise_parser.add_argument(
+        "--legacy-hard-veto",
+        action="store_true",
+        help="Reproduce historical v1 packs that excluded failed format checks.",
+    )
     remis_pairwise_parser.add_argument("--json", action="store_true", help="Emit structured JSON.")
 
     remis_report_parser = subparsers.add_parser(
@@ -173,9 +180,33 @@ def build_parser() -> argparse.ArgumentParser:
     remis_report_parser.add_argument("output_markdown", type=Path)
     remis_report_parser.add_argument("--json", action="store_true", help="Emit structured JSON.")
 
+    preference_pack = subparsers.add_parser(
+        "build-preference-pack",
+        help="Plan independent language and format checks for two completed exam runs.",
+    )
+    preference_pack.add_argument("exam", type=Path)
+    preference_pack.add_argument("left", type=Path)
+    preference_pack.add_argument("right", type=Path)
+    preference_pack.add_argument("output", type=Path)
+    preference_pack.add_argument(
+        "--per-direction", type=int, help="Cap planned comparisons per direction and stage."
+    )
+    preference_pack.add_argument("--seed", type=int, default=0)
+    preference_pack.add_argument("--json", action="store_true")
+
+    preference_report = subparsers.add_parser(
+        "report-preference",
+        help="Report independent preference and format coverage, including unjudged cases.",
+    )
+    preference_report.add_argument("pack", type=Path)
+    preference_report.add_argument("output", type=Path)
+    preference_report.add_argument("--soft-report", type=Path)
+    preference_report.add_argument("--structural-report", type=Path)
+    preference_report.add_argument("--json", action="store_true")
+
     pilot_parser = subparsers.add_parser(
         "build-pilot-aggregate",
-        help="Build a versioned Pilot Score aggregate from real run and pairwise artifacts.",
+        help="Reproduce the historical Pilot Score from runs and legacy v1 pairwise reports.",
     )
     pilot_parser.add_argument("manifest", type=Path)
     pilot_parser.add_argument("output_json", type=Path)
@@ -538,17 +569,27 @@ def _run_remis_riva(args: argparse.Namespace) -> int:
 
 def _build_remis_pairwise(args: argparse.Namespace) -> int:
     try:
-        pack = build_remis_pairwise_pack(args.left, args.right, args.output)
+        pack = build_remis_pairwise_pack(
+            args.left, args.right, args.output, legacy_hard_veto=args.legacy_hard_veto
+        )
     except (RemisPairwiseError, OSError) as exc:
         return _emit_command_error(exc, as_json=args.json)
     payload = {
         "built": True,
         "output": str(args.output),
         "judge_case_count": len(pack["cases"]),
-        "hard_policy_case_count": len(pack["policy_cases"]),
+        "hard_policy_case_count": len(pack.get("policy_cases", [])),
     }
+    if "comparisons" in pack:
+        payload["planned_count"] = len(pack["comparisons"])
+        payload["missing_count"] = len(pack["comparisons"]) - len(pack["cases"])
     if args.json:
         print(json.dumps(payload, ensure_ascii=False, indent=2, sort_keys=True))
+    elif "comparisons" in pack:
+        print(
+            f"Remis pairwise pack: {payload['judge_case_count']} judge cases, "
+            f"{payload['missing_count']} missing of {payload['planned_count']} planned"
+        )
     else:
         print(
             f"Remis pairwise pack: {payload['judge_case_count']} judge cases, "
@@ -575,6 +616,44 @@ def _report_remis_pairwise(args: argparse.Namespace) -> int:
             f"Remis pairwise report: left {payload['left_win_count']}, "
             f"right {payload['right_win_count']}, unresolved {payload['unresolved_count']}"
         )
+    return 0
+
+
+def _preference(args: argparse.Namespace) -> int:
+    def read(path: Path) -> dict[str, Any]:
+        if path.resolve() == args.output.resolve():
+            raise ValueError("The output must be separate from the input evidence.")
+        doc = json.loads(path.read_text(encoding="utf-8"))
+        if not isinstance(doc, dict):
+            raise ValueError(f"Expected a JSON object in {path}.")
+        return doc
+
+    try:
+        if args.command == "build-preference-pack":
+            artifact = build_preference_pack(
+                read(args.exam),
+                read(args.left),
+                read(args.right),
+                per_direction=args.per_direction,
+                seed=args.seed,
+            )
+            details = artifact["counts"]
+        else:
+            artifact = build_preference_report(
+                read(args.pack),
+                soft_report=read(args.soft_report) if args.soft_report else None,
+                structural_report=read(args.structural_report) if args.structural_report else None,
+            )
+            details = {"groups": artifact["groups"]}
+        args.output.parent.mkdir(parents=True, exist_ok=True)
+        with args.output.open("x", encoding="utf-8") as handle:
+            json.dump(artifact, handle, ensure_ascii=False, indent=2, sort_keys=True)
+            handle.write("\n")
+    except (ValueError, KeyError, TypeError, OSError) as exc:
+        return _emit_command_error(exc, as_json=args.json)
+    _emit(
+        {"output": str(args.output), "protocol": artifact["protocol"], **details}, as_json=args.json
+    )
     return 0
 
 
@@ -912,6 +991,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         return _build_remis_pairwise(args)
     if args.command == "report-remis-pairwise":
         return _report_remis_pairwise(args)
+    if args.command in {"build-preference-pack", "report-preference"}:
+        return _preference(args)
     if args.command == "build-pilot-aggregate":
         try:
             aggregate = write_pilot_aggregate(args.manifest, args.output_json, args.output_markdown)

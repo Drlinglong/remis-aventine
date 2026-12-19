@@ -204,6 +204,8 @@ def build_v03_leaderboard(
     for match in matches:
         pack = match.get("pack") or {}
         report = match.get("judge_report") or {}
+        if pack.get("protocol", "aventine-v0.3-pairwise") != "aventine-v0.3-pairwise":
+            raise V03AggregateError("Historical v0.3 scoring requires v0.3 pairwise packs.")
         unhashed_pack = {key: value for key, value in pack.items() if key != "sha256"}
         if pack.get("sha256") != _sha256(unhashed_pack):
             raise V03AggregateError("Pairwise pack hash is invalid.")

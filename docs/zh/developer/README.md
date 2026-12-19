@@ -1,7 +1,7 @@
 # Aventine 中文开发者文档
 
 - [愿景、目的与核心工作流](vision_and_workflow.md)
-- [下一版设计契约 · 软偏好与硬格式独立评测](vision_and_workflow.md#软偏好与硬格式的设计契约)
+- [软偏好与硬格式独立评测](vision_and_workflow.md#软偏好与硬格式的设计契约) · [离线检查与报告](vision_and_workflow.md#离线检查与报告)
 - [Judge 校准、Summary Metrics 与 Remis 兼容层](calibration_and_remis_compat.md)
 - [多语言小样本与远程 Judge](multilingual_calibration.md)
 - [mt-metrics-eval / WMT MQM adapter](mt_metrics_eval_adapter.md)

@@ -91,11 +91,12 @@ The project follows four rules:
 
 ## Core workflow
 
-The [next scoring protocol](docs/zh/developer/vision_and_workflow.md#软偏好与硬格式的设计契约)
+The [independent preference protocol](docs/zh/developer/vision_and_workflow.md#软偏好与硬格式的设计契约)
 keeps every aligned translation in its planned language comparisons, even when both drafts
 fail format checks. This lets a team assess whether a lower-cost repair step preserves a
-translator's voice and makes the result deliverable. The current runners still use the
-earlier routing rules. Published scores keep their original definitions.
+translator's voice. The Remis pairwise builder uses this policy by default. For multilingual
+exam runs, use `build-preference-pack`. The published v0.3 leaderboard and its historical
+scoring commands retain their original definitions.
 
 ```text
 recipe manifest
@@ -140,8 +141,10 @@ aventine validate-result PATH [--json]
 aventine validate-judge PATH [--json]
 aventine summarize-calibration PATH [--json]
 aventine adapt-remis-result INPUT OUTPUT [--recipe-id ID] [--json]
-aventine build-remis-pairwise-pack LEFT_RUN RIGHT_RUN OUTPUT [--json]
+aventine build-remis-pairwise-pack LEFT_RUN RIGHT_RUN OUTPUT [--legacy-hard-veto] [--json]
 aventine report-remis-pairwise INPUT OUTPUT_JSON OUTPUT_MARKDOWN [--json]
+aventine build-preference-pack EXAM LEFT_RUN RIGHT_RUN OUTPUT [--per-direction N] [--seed N] [--json]
+aventine report-preference PACK OUTPUT [--soft-report FILE] [--structural-report FILE] [--json]
 aventine build-pilot-aggregate MANIFEST OUTPUT_JSON OUTPUT_MARKDOWN [--json]
 aventine build-v03-leaderboard MANIFEST OUTPUT [--json]
 aventine estimate-v03-campaign --contestants N
@@ -193,10 +196,23 @@ prompt, per-string requests, glossary few-shots, deterministic JSON wrapping, an
 source-retranslation repair. See the
 [Chinese Riva adapter guide](docs/zh/developer/riva_translate_v2_lm_studio_adapter.md).
 
-The existing `build-remis-pairwise-pack` command excludes cases decided by execution status
-or hard-validator veto from judge calls. Eligible cases are evaluated in both A/B orders.
-Position-inconsistent judgments remain unresolved. Repair reporting reuses Remis's
-`valid_items_unchanged` and `reference_exact_match` evidence.
+Remis v2 keeps one blind comparison per case. If a slot is empty in an otherwise aligned
+batch, both sides are compared on the same remaining positions. The report lists the gaps
+and separates language decisions from format status. Inconsistent A/B orders stay unresolved.
+Check the new case count before budgeting judge calls. Use `--legacy-hard-veto` only to
+reproduce a v1 pilot. Existing v1 reports remain readable.
+
+For two completed runs of the same exam, preview the planned coverage without a model call:
+
+```bash
+aventine build-preference-pack exam.json left.json right.json pairs.json --per-direction 20 --seed 7
+aventine report-preference pairs.json preview.json --json
+```
+
+The cap applies separately to each translation direction and stage. Omit it to include every
+planned occurrence. The optional judge reports come from the existing dual-judge Python
+interfaces. See the [offline example](tests/test_preference_report.py) for both branches.
+Use fresh output paths. Neither command calls a model or updates the public leaderboard.
 
 The real multilingual pack is rebuilt from SHA-256-pinned external MQM/ACES files. Raw upstream
 text and generated judge results remain outside Git. `run-judge` reads the selected provider's

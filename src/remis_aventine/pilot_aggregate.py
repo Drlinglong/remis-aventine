@@ -212,6 +212,10 @@ def build_pilot_aggregate(manifest_path: Path) -> dict[str, Any]:
         report = _read_json(report_path)
         if report.get("suite") != "remis-pairwise-report":
             raise PilotAggregateError(f"Not a Remis pairwise report: {report_path}")
+        if report.get("schema_version", 1) != 1:
+            raise PilotAggregateError(
+                "Historical pilot scoring requires legacy v1 pairwise reports."
+            )
         recipes = report.get("recipes") or {}
         left_recipe = str((recipes.get("left") or {}).get("id") or "")
         right_recipe = str((recipes.get("right") or {}).get("id") or "")
