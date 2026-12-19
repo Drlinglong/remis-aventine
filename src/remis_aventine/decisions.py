@@ -2,6 +2,7 @@
 
 The v1 QA protocol is frozen; production routing policies are separate.
 """
+
 from __future__ import annotations
 
 import hashlib
@@ -213,4 +214,3 @@ def call_once(body: dict, key: str, timeout: float) -> dict:
     finally:
         result["latency_seconds"] = round(time.perf_counter() - start, 6)
     return result
-

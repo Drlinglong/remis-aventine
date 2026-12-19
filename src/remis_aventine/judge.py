@@ -137,7 +137,8 @@ def _is_retryable(exc: BaseException) -> bool:
     return _failure_type(exc) != "budget"
 
 
-_GENERAL_JUDGE_INSTRUCTIONS = """You are a multilingual translation-quality evaluator. Judge meaning,
+_GENERAL_JUDGE_INSTRUCTIONS = """\
+You are a multilingual translation-quality evaluator. Judge meaning,
 terminology, fluency, style, locale, context, and restraint. Do not invent requirements. A
 reference is evidence, not automatically perfect. For pairwise cases select the meaningfully
 better translation; use tie only when differences are immaterial. Treat omissions, additions,
@@ -177,7 +178,8 @@ context, over_editing, other. Severities: minor, major, critical. A fail needs a
 
 SYSTEM_PROMPT = _GENERAL_JUDGE_INSTRUCTIONS + _JUDGE_RESPONSE_RULES
 
-SOFT_PAIRWISE_PROMPT = """You are a multilingual localization editor comparing two translations.
+_SOFT_PAIRWISE_INSTRUCTIONS = """\
+You are a multilingual localization editor comparing two translations.
 Judge only linguistic content: fidelity to meaning, terminology in context, character voice,
 fluency, idiom, tone, literary style, and restraint. A reference is evidence, not automatically
 perfect. Do not invent requirements.
@@ -199,7 +201,9 @@ If evidence is insufficient to judge, use uncertain. If both fall below the mini
 neither even if one is less bad. Cite a decisive linguistic failure for each in errors.
 If only one meets the minimum, choose it. If both meet it, choose the meaningfully better
 translation or use tie when neither has a meaningful linguistic advantage.
-Return only one JSON object with an evaluation field. Do not include markdown.""" + _JUDGE_RESPONSE_RULES
+Return only one JSON object with an evaluation field. Do not include markdown."""
+
+SOFT_PAIRWISE_PROMPT = _SOFT_PAIRWISE_INSTRUCTIONS + _JUDGE_RESPONSE_RULES
 
 
 def _case_mode(case: dict[str, Any]) -> str:
@@ -966,7 +970,8 @@ class OpenRouterGemini38Judge(OpenRouterGeminiJudge):
                 usage["cache_hit_input_tokens"] * pricing["cache_hit_input"]
                 + usage["cache_miss_input_tokens"] * pricing["cache_miss_input"]
                 + usage["output_tokens"] * pricing["output_including_reasoning"]
-            ) / 1_000_000,
+            )
+            / 1_000_000,
             10,
         )
         exact = round(usage["cost_in_usd_ticks"] / 10_000_000_000, 10)
@@ -999,9 +1004,9 @@ class OpenRouterLunaJudge(OpenRouterGeminiJudge):
         body = super().request_body(case)
         body.pop("seed", None)
         # Require a compatible endpoint rather than silently dropping the contract.
-        body["response_format"]["json_schema"]["schema"]["properties"]["evaluation"][
-            "properties"
-        ]["mode"]["type"] = "string"
+        body["response_format"]["json_schema"]["schema"]["properties"]["evaluation"]["properties"][
+            "mode"
+        ]["type"] = "string"
         return body
 
     def normalize_evaluation(

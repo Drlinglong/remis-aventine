@@ -73,7 +73,6 @@ def load_exam(path: Path, manifest_path: Path) -> tuple[dict, dict]:
     return exam, manifest
 
 
-
 def ratio(numerator: int | float, denominator: int) -> float | None:
     return numerator / denominator if denominator else None
 
@@ -306,7 +305,6 @@ def atomic_json(path: Path, value: Any) -> None:
     temp = path.with_suffix(path.suffix + ".tmp")
     temp.write_text(json.dumps(value, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     temp.replace(path)
-
 
 
 def run(args: argparse.Namespace) -> dict:
