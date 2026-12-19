@@ -24,7 +24,7 @@ from remis_aventine.calibration import load_calibration_fixture
 from remis_aventine.validation import DocumentValidationError, validate_payload
 
 MODEL_ID = "deepseek-v4-pro"
-PROMPT_REVISION = "translation-judge-v2"
+PROMPT_REVISION = "translation-judge-v3"
 PROFILE = "deepseek-v4-pro-thinking-high-8k"
 MAX_TOKENS = 8000
 PRICING_RMB_PER_MILLION = {"cache_hit_input": 0.025, "cache_miss_input": 3.0, "output": 6.0}
