@@ -1001,7 +1001,8 @@ def test_soft_pairwise_language_scope():
     from remis_aventine.judge import SYSTEM_PROMPT, system_prompt_for
 
     assert system_prompt_for({"evaluation_mode": "single"}) == SYSTEM_PROMPT
-    assert system_prompt_for({"evaluation_mode": "single", "evaluation_scope": "structural"}) == SYSTEM_PROMPT
+    structural = {"evaluation_mode": "single", "evaluation_scope": "structural"}
+    assert system_prompt_for(structural) == SYSTEM_PROMPT
     soft = system_prompt_for({"evaluation_mode": "pairwise"})
     assert soft == system_prompt_for({"gold": {"mode": "pairwise"}})
     assert "Ignore formatting defects entirely" in soft
