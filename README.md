@@ -229,6 +229,14 @@ and one or more automatic metrics. It does not invent a pass/fail threshold for 
 scores. For pairwise cases it reports both-correct, judge-only, metric-only, both-wrong, position
 inconsistency, and a review queue.
 
+## Six-axis preview
+
+Compare aligned drafts and existing check results without changing published scores.
+`aventine score-six-axis` produces an offline JSON report and an optional interactive HTML
+view. `aventine judge-six-axis` previews a language review queue by default. See the
+[Chinese walkthrough](docs/zh/developer/six_axis_preview.md) and
+[synthetic examples](examples/six_axis/) for the provisional scoring rules and inputs.
+
 ## Remis compatibility
 
 During the early phases, Aventine intentionally reuses Remis production behavior instead of

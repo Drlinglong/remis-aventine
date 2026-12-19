@@ -1,0 +1,110 @@
+{
+  "manifest": {
+    "schema_version": 1,
+    "protocol": "aventine-six-axis-input-v1",
+    "dataset_id": "synthetic-pipeline-check",
+    "anchor_id": "example-anchor",
+    "directions": [
+      "en->zh-CN"
+    ],
+    "checks": [
+      {
+        "id": "semantic",
+        "direction": "en->zh-CN",
+        "case_id": "example",
+        "family": "sample",
+        "axis": "semantic",
+        "requirement": "synthetic-semantic"
+      },
+      {
+        "id": "style",
+        "direction": "en->zh-CN",
+        "case_id": "example",
+        "family": "sample",
+        "axis": "style",
+        "requirement": "synthetic-style"
+      },
+      {
+        "id": "format",
+        "direction": "en->zh-CN",
+        "case_id": "example",
+        "family": "sample",
+        "axis": "format",
+        "requirement": "synthetic-format"
+      },
+      {
+        "id": "context",
+        "direction": "en->zh-CN",
+        "case_id": "example",
+        "family": "sample",
+        "axis": "context",
+        "requirement": "synthetic-context"
+      },
+      {
+        "id": "terminology",
+        "direction": "en->zh-CN",
+        "case_id": "example",
+        "family": "sample",
+        "axis": "terminology",
+        "requirement": "synthetic-terminology"
+      },
+      {
+        "id": "repair",
+        "direction": "en->zh-CN",
+        "case_id": "example",
+        "family": "sample",
+        "axis": "repair",
+        "requirement": "synthetic-repair",
+        "mode": "fixed"
+      }
+    ],
+    "recipes": [
+      {
+        "id": "example-recipe",
+        "evidence": [
+          {
+            "id": "format",
+            "source": "synthetic",
+            "outcome": "fail"
+          },
+          {
+            "id": "context",
+            "source": "synthetic",
+            "outcome": "pass"
+          },
+          {
+            "id": "terminology",
+            "source": "synthetic",
+            "outcome": "pass"
+          },
+          {
+            "id": "repair",
+            "source": "synthetic",
+            "draft_id": "example-broken",
+            "before": false,
+            "after": true,
+            "change": "other"
+          }
+        ]
+      }
+    ]
+  },
+  "drafts": [
+    {
+      "case_id": "example",
+      "direction": "en->zh-CN",
+      "source": [
+        "Example source string."
+      ],
+      "context": "Synthetic software test.",
+      "translations": {
+        "example-recipe": [
+          "示例译文甲。"
+        ],
+        "example-anchor": [
+          "示例译文乙。"
+        ]
+      }
+    }
+  ]
+}
