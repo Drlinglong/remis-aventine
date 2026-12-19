@@ -13,11 +13,13 @@ from remis_aventine.judge import (
     GoogleGemmaJudge,
     JudgeRunError,
     OpenRouterDeepSeekFlashJudge,
+    OpenRouterGemini38Judge,
     OpenRouterGeminiHighJudge,
     OpenRouterGeminiJudge,
     OpenRouterJudge,
     OpenRouterLunaJudge,
     XAIJudge,
+    XAIJudgeUncapped,
     judge_from_environment,
     run_judge_pack,
 )
@@ -649,13 +651,40 @@ def test_judge_from_environment_selects_v03_normal_route_panel(
     assert isinstance(judge, judge_type)
     assert judge.model_id == model
     assert judge.reasoning_effort == "high"
+    if provider == "openrouter-deepseek-flash":
+        assert "max_tokens" not in judge.request_body(_case())
     body = judge.request_body(_case())
     assert body["model"] == model
     assert body["reasoning"] == {"effort": "high", "exclude": True}
     assert ":batch" not in body["model"]
     if provider == "openrouter-luna":
         assert "seed" not in body
-        assert "response_format" not in body
+        assert body["response_format"]["type"] == "json_schema"
+        assert body["response_format"]["json_schema"]["strict"] is True
+
+
+@pytest.mark.parametrize(
+    ("provider", "judge_type", "model"),
+    [
+        ("openrouter-gemini38", OpenRouterGemini38Judge, "google/gemini-3.8-flash"),
+        ("xai-uncapped", XAIJudgeUncapped, "grok-4.5"),
+    ],
+)
+def test_uncapped_independent_judges_omit_client_output_limit(
+    tmp_path, monkeypatch, provider, judge_type, model
+) -> None:
+    monkeypatch.delenv("OPENROUTER_API_KEY", raising=False)
+    monkeypatch.delenv("XAI_API_KEY", raising=False)
+    env_path = tmp_path / ".env"
+    env_path.write_text(
+        "OPENROUTER_API_KEY=openrouter-test\nXAI_API_KEY=xai-test\n", encoding="utf-8"
+    )
+
+    judge = judge_from_environment(env_path, provider)
+
+    assert isinstance(judge, judge_type)
+    assert judge.model_id == model
+    assert "max_tokens" not in judge.request_body(_case())
 
 
 def test_openrouter_luna_drops_non_contract_pairwise_dimensions() -> None:
