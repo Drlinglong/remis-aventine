@@ -1,0 +1,88 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Drlinglong/remis-aventine/schemas/six-axis-input.schema.json",
+  "title": "Aventine six-axis replay input v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "protocol", "dataset_id", "anchor_id", "directions", "checks", "recipes"],
+  "properties": {
+    "schema_version": {"const": 1},
+    "protocol": {"const": "aventine-six-axis-input-v1"},
+    "dataset_id": {"$ref": "#/$defs/id"},
+    "anchor_id": {"$ref": "#/$defs/id"},
+    "directions": {
+      "type": "array", "minItems": 1, "uniqueItems": true,
+      "items": {"type": "string", "pattern": "^[a-zA-Z0-9-]+->[a-zA-Z0-9-]+$"}
+    },
+    "checks": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/check"}},
+    "recipes": {
+      "type": "array", "minItems": 1, "items": {
+        "type": "object", "additionalProperties": false,
+        "required": ["id", "evidence"],
+        "properties": {
+          "id": {"$ref": "#/$defs/id"},
+          "evidence": {"type": "array", "items": {"$ref": "#/$defs/evidence"}}
+        }
+      }
+    }
+  },
+  "$defs": {
+    "id": {"type": "string", "pattern": "\\S"},
+    "check": {
+      "type": "object", "additionalProperties": false,
+      "required": ["id", "direction", "family", "case_id", "requirement", "axis"],
+      "properties": {
+        "id": {"$ref": "#/$defs/id"},
+        "direction": {"$ref": "#/$defs/id"},
+        "family": {"$ref": "#/$defs/id"},
+        "text_type": {"$ref": "#/$defs/id"},
+        "case_id": {"$ref": "#/$defs/id"},
+        "requirement": {"$ref": "#/$defs/id"},
+        "axis": {"enum": ["semantic", "style", "format", "context", "terminology", "repair"]},
+        "mode": {"enum": ["fixed", "self_check"]}
+      },
+      "if": {"properties": {"axis": {"const": "repair"}}},
+      "then": {"required": ["mode"]},
+      "else": {"not": {"required": ["mode"]}}
+    },
+    "vote": {"enum": ["a", "b", "tie", "neither", "uncertain"]},
+    "evidence": {
+      "type": "object",
+      "required": ["id", "source"],
+      "properties": {"id": {"$ref": "#/$defs/id"}, "source": {"$ref": "#/$defs/id"}},
+      "oneOf": [
+        {
+          "required": ["outcome"],
+          "properties": {
+            "outcome": {"enum": ["pass", "fail"]}
+          }
+        },
+        {
+          "required": ["outcome", "reason"],
+          "properties": {
+            "outcome": {"enum": ["missing", "unresolved"]},
+            "reason": {"$ref": "#/$defs/id"}
+          }
+        },
+        {
+          "required": ["anchor_id", "ab", "ba"],
+          "properties": {
+            "anchor_id": {"$ref": "#/$defs/id"},
+            "ab": {"$ref": "#/$defs/vote"},
+            "ba": {"$ref": "#/$defs/vote"}
+          }
+        },
+        {
+          "required": ["draft_id", "before", "after", "change"],
+          "properties": {
+            "draft_id": {"$ref": "#/$defs/id"},
+            "before": {"type": "boolean"},
+            "after": {"type": "boolean"},
+            "change": {"enum": ["unchanged", "whitespace", "other"]}
+          }
+        }
+      ],
+      "unevaluatedProperties": false
+    }
+  }
+}

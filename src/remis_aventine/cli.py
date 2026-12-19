@@ -47,6 +47,10 @@ from remis_aventine.remis_pairwise import (
     build_remis_pairwise_pack,
     write_remis_pairwise_report,
 )
+from remis_aventine.six_axis import score_six_axis
+from remis_aventine.six_axis_html import render_six_axis_html
+from remis_aventine.six_axis_openai import OpenAIJudge, OpenAIJudgeError
+from remis_aventine.six_axis_run import run_six_axis_jobs, score_bundle
 from remis_aventine.v03_aggregate import V03AggregateError, build_v03_leaderboard
 from remis_aventine.v03_budget import V03BudgetError, estimate_v03_campaign
 from remis_aventine.validation import DocumentValidationError, validate_document
@@ -70,6 +74,29 @@ def build_parser() -> argparse.ArgumentParser:
         help="Optional path to a Remis checkout used by the compatibility adapter.",
     )
     doctor_parser.add_argument("--json", action="store_true", help="Emit structured JSON.")
+
+    score = subparsers.add_parser(
+        "score-six-axis", help="Preview a diagnostic six-axis report offline."
+    )
+    score.add_argument("input", type=Path, help="Scoring manifest or manifest plus language jobs.")
+    score.add_argument("output", type=Path)
+    score.add_argument("--html", type=Path, help="Standalone interactive comparison.")
+    score.add_argument("--run", type=Path, help="Matching language-judge checkpoint directory.")
+    score.add_argument("--json", action="store_true")
+
+    judge = subparsers.add_parser(
+        "judge-six-axis", help="Plan an optional language review. Preview only by default."
+    )
+    judge.add_argument("input", type=Path, help="Local manifest with aligned drafts or jobs.")
+    judge.add_argument("run", type=Path, help="Directory for checkpoints.")
+    judge.add_argument("--model", required=True)
+    judge.add_argument("--max-output-tokens", type=int, default=800)
+    judge.add_argument("--reasoning-effort")
+    judge.add_argument(
+        "--max-calls", type=int, help="Lifetime attempt cap including resumed calls."
+    )
+    judge.add_argument("--execute", action="store_true", help="Send paid OpenAI requests.")
+    judge.add_argument("--json", action="store_true")
 
     recipe_parser = subparsers.add_parser(
         "validate-recipe",
@@ -430,6 +457,47 @@ def _emit_command_error(exc: Exception, *, as_json: bool) -> int:
     else:
         print(f"error: {exc}", file=sys.stderr)
     return 2
+
+
+def _six_axis(args: argparse.Namespace) -> int:
+    try:
+        data = json.loads(args.input.read_text(encoding="utf-8"))
+        if args.command == "judge-six-axis":
+            judge = OpenAIJudge(
+                args.model,
+                max_output_tokens=args.max_output_tokens,
+                reasoning_effort=args.reasoning_effort,
+            )
+            preview = run_six_axis_jobs(
+                data, args.run, judge, execute=args.execute, max_calls=args.max_calls
+            )
+            _emit(preview, as_json=args.json)
+            return 0
+        if args.run is not None or (isinstance(data, dict) and "manifest" in data):
+            report = score_bundle(data, args.run)
+        else:
+            report = score_six_axis(data)
+        files = [(args.output, json.dumps(report, ensure_ascii=False, indent=2) + "\n")]
+        if args.html:
+            files.append((args.html, render_six_axis_html(report)))
+        if len({p.resolve() for p, _ in files}) != len(files) or any(p.exists() for p, _ in files):
+            raise ValueError("Choose separate new output paths. Existing files are never replaced.")
+        for path, content in files:
+            path.parent.mkdir(parents=True, exist_ok=True)
+            with path.open("x", encoding="utf-8", newline="\n") as stream:
+                stream.write(content)
+        _emit(
+            {
+                "protocol": report["protocol"],
+                "output": str(args.output),
+                "html": str(args.html) if args.html else None,
+                "trial_scores": {r["id"]: r["overall"]["total"] for r in report["recipes"]},
+            },
+            as_json=args.json,
+        )
+    except (OpenAIJudgeError, OSError, ValueError) as exc:
+        return _emit_command_error(exc, as_json=args.json)
+    return 0
 
 
 def _summarize_calibration(path: Path, *, as_json: bool) -> int:
@@ -885,6 +953,8 @@ def _report_evidence_alignment(args: argparse.Namespace) -> int:
 def main(argv: Sequence[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
 
+    if args.command in {"score-six-axis", "judge-six-axis"}:
+        return _six_axis(args)
     if args.command == "doctor":
         report = build_doctor_report(args.remis_root)
         _emit(report, as_json=args.json)
