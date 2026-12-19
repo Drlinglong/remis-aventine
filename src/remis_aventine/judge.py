@@ -63,11 +63,9 @@ OPENROUTER_GEMINI_PRICING_USD_PER_MILLION = {
     "output_including_reasoning": 1.875,
 }
 OPENROUTER_LUNA_MODEL_ID = "openai/gpt-5.6-luna"
-OPENROUTER_LUNA_PROFILE = "openrouter-gpt-5.6-luna-reasoning-high-structured-v2"
+OPENROUTER_LUNA_PROFILE = "openrouter-gpt-5.6-luna-reasoning-high-strict-schema-v3"
 OPENROUTER_LUNA_MAX_TOKENS = 8000
 OPENROUTER_DS_FLASH_MODEL_ID = "deepseek/deepseek-v4-flash-0731"
-OPENROUTER_DS_FLASH_PROFILE = "openrouter-deepseek-v4-flash-0731-reasoning-high-structured-v2"
-OPENROUTER_DS_FLASH_MAX_TOKENS = 8000
 
 
 FAILURE_TYPES = (
@@ -752,6 +750,19 @@ class XAIJudge(DeepSeekJudge):
         }
 
 
+class XAIJudgeUncapped(XAIJudge):
+    """Grok 4.5 low-reasoning judge without a client output cap."""
+
+    provider = "xai-uncapped"
+    profile = "grok-4.5-reasoning-low-structured-uncapped-v1"
+    max_tokens = None
+
+    def request_body(self, case: dict[str, Any]) -> dict[str, Any]:
+        body = super().request_body(case)
+        body.pop("max_tokens", None)
+        return body
+
+
 class OpenRouterJudge(DeepSeekJudge):
     """OpenRouter-hosted DeepSeek V4 Pro judge with bounded structured output."""
 
@@ -927,6 +938,52 @@ class OpenRouterGeminiHighJudge(OpenRouterGeminiJudge):
     reasoning_effort = "high"
 
 
+class OpenRouterGemini38Judge(OpenRouterGeminiJudge):
+    """Gemini 3.8 Flash with medium reasoning and no client output cap."""
+
+    provider = "openrouter-gemini38"
+    provider_label = "OpenRouter Gemini 3.8 Flash"
+    model_id = "google/gemini-3.8-flash"
+    canonical_model_id = model_id
+    profile = "openrouter-gemini-3.8-flash-reasoning-medium-structured-uncapped-v1"
+    reasoning_effort = "medium"
+    max_tokens = None
+
+    def request_body(self, case: dict[str, Any]) -> dict[str, Any]:
+        body = super().request_body(case)
+        body.pop("seed", None)
+        body.pop("max_tokens", None)
+        return body
+
+    def cost_fields(self, usage: dict[str, int], prior_run: dict[str, Any]) -> dict[str, Any]:
+        pricing = {
+            "cache_hit_input": 0.075,
+            "cache_miss_input": 0.75,
+            "output_including_reasoning": 3.75,
+        }
+        estimated = round(
+            (
+                usage["cache_hit_input_tokens"] * pricing["cache_hit_input"]
+                + usage["cache_miss_input_tokens"] * pricing["cache_miss_input"]
+                + usage["output_tokens"] * pricing["output_including_reasoning"]
+            ) / 1_000_000,
+            10,
+        )
+        exact = round(usage["cost_in_usd_ticks"] / 10_000_000_000, 10)
+        current = exact or estimated
+        prior = float(
+            prior_run.get("cumulative_exact_cost_usd", prior_run.get("exact_cost_usd", 0.0))
+        )
+        return {
+            "pricing_usd_per_million_tokens": pricing,
+            "estimated_cost_usd": estimated,
+            "exact_cost_usd": current,
+            "prior_exact_cost_usd": prior,
+            "cumulative_exact_cost_usd": round(prior + current, 10),
+            "cost_source": "openrouter_usage" if exact else "token_estimate",
+        }
+
+
 class OpenRouterLunaJudge(OpenRouterGeminiJudge):
     """Primary v0.3 judge: Luna high over the normal OpenRouter endpoint."""
 
@@ -941,18 +998,17 @@ class OpenRouterLunaJudge(OpenRouterGeminiJudge):
     def request_body(self, case: dict[str, Any]) -> dict[str, Any]:
         body = super().request_body(case)
         body.pop("seed", None)
-        # Luna's current OpenRouter route rejects response_format despite returning
-        # reliable JSON under the schema-explicit system prompt. The local validator
-        # remains the contract boundary.
-        body.pop("response_format", None)
+        # Require a compatible endpoint rather than silently dropping the contract.
+        body["response_format"]["json_schema"]["schema"]["properties"]["evaluation"][
+            "properties"
+        ]["mode"]["type"] = "string"
         return body
 
     def normalize_evaluation(
         self, evaluation: dict[str, Any], case: dict[str, Any]
     ) -> dict[str, Any]:
-        # Without provider-side response_format Luna sometimes returns useful
-        # per-candidate dimension objects that the public scalar schema does not
-        # represent. Verdict/errors/rationale remain schema-bound evidence.
+        # Retain compatibility when validating archived prompt-only Luna receipts.
+        # New requests require the strict schema and cannot add these dimensions.
         if _case_mode(case) == "pairwise":
             evaluation.pop("dimensions", None)
         return evaluation
@@ -965,9 +1021,14 @@ class OpenRouterDeepSeekFlashJudge(OpenRouterGeminiJudge):
     provider_label = "OpenRouter DeepSeek V4 Flash"
     model_id = OPENROUTER_DS_FLASH_MODEL_ID
     canonical_model_id = OPENROUTER_DS_FLASH_MODEL_ID
-    profile = OPENROUTER_DS_FLASH_PROFILE
-    max_tokens = OPENROUTER_DS_FLASH_MAX_TOKENS
+    profile = "openrouter-deepseek-v4-flash-0731-reasoning-high-structured-uncapped-v3"
+    max_tokens = None
     reasoning_effort = "high"
+
+    def request_body(self, case: dict[str, Any]) -> dict[str, Any]:
+        body = super().request_body(case)
+        body.pop("max_tokens", None)
+        return body
 
 
 class GoogleGemmaJudge(DeepSeekJudge):
@@ -1616,10 +1677,12 @@ def judge_from_environment(
         "deepseek": ("DEEPSEEK_API_KEY", DeepSeekJudge),
         "deepseek-flash": ("DEEPSEEK_API_KEY", DeepSeekFlashJudge),
         "xai": ("XAI_API_KEY", XAIJudge),
+        "xai-uncapped": ("XAI_API_KEY", XAIJudgeUncapped),
         "google": ("GEMINI_API_KEY", GoogleGemmaJudge),
         "openrouter": ("OPENROUTER_API_KEY", OpenRouterJudge),
         "openrouter-gemini": ("OPENROUTER_API_KEY", OpenRouterGeminiJudge),
         "openrouter-gemini-high": ("OPENROUTER_API_KEY", OpenRouterGeminiHighJudge),
+        "openrouter-gemini38": ("OPENROUTER_API_KEY", OpenRouterGemini38Judge),
         "openrouter-luna": ("OPENROUTER_API_KEY", OpenRouterLunaJudge),
         "openrouter-deepseek-flash": (
             "OPENROUTER_API_KEY",
