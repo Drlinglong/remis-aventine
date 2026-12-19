@@ -83,21 +83,27 @@ developer-oriented regression workflow with explicit trust boundaries and reprod
 
 The project follows four rules:
 
-1. **Hard validators have veto power.** An LLM judge cannot rescue a structurally unsafe output.
-2. **The judge evaluates soft quality.** Semantics, terminology, style, naturalness, and
-   repair-track over-editing belong to the judge.
+1. **Hard checks govern delivery.** A language preference cannot clear a failed format check.
+2. **Language preference measures the writing.** Judge meaning, terminology, voice, fluency
+   and over-editing independently of technical validity.
 3. **Judge output is structured data.** Parse failures are benchmark failures, not prose to guess at.
 4. **External datasets stay external.** Large WMT/ACES downloads and generated results do not enter Git.
 
 ## Core workflow
 
+The [next scoring protocol](docs/zh/developer/vision_and_workflow.md#软偏好与硬格式的设计契约)
+keeps every aligned translation in its planned language comparisons, even when both drafts
+fail format checks. This lets a team assess whether a lower-cost repair step preserves a
+translator's voice and makes the result deliverable. The current runners still use the
+earlier routing rules. Published scores keep their original definitions.
+
 ```text
 recipe manifest
-    -> adapter executes translation / repair stages
-    -> deterministic validators apply optional vetoes
-    -> automatic metrics and a calibrated judge inspect eligible outputs
-    -> aggregator writes a versioned result artifact
-    -> reports compare recipes, failure modes, latency, and confidence
+    -> adapter retains each draft and repair
+       -> hard checks record delivery constraints for each version
+       -> blind judges compare language on the planned pairs
+       -> optional metrics provide additional evidence
+    -> versioned report separates preference, hard reliability, coverage and delivery
 ```
 
 The judge is calibrated against small samples derived from professional human evaluation and
@@ -187,9 +193,10 @@ prompt, per-string requests, glossary few-shots, deterministic JSON wrapping, an
 source-retranslation repair. See the
 [Chinese Riva adapter guide](docs/zh/developer/riva_translate_v2_lm_studio_adapter.md).
 
-Cases decided by execution status or hard-validator veto are excluded from judge calls. Eligible
-cases are evaluated in both A/B orders; position-inconsistent judgments remain unresolved. Repair
-reporting reuses Remis's `valid_items_unchanged` and `reference_exact_match` evidence.
+The existing `build-remis-pairwise-pack` command excludes cases decided by execution status
+or hard-validator veto from judge calls. Eligible cases are evaluated in both A/B orders.
+Position-inconsistent judgments remain unresolved. Repair reporting reuses Remis's
+`valid_items_unchanged` and `reference_exact_match` evidence.
 
 The real multilingual pack is rebuilt from SHA-256-pinned external MQM/ACES files. Raw upstream
 text and generated judge results remain outside Git. `run-judge` reads the selected provider's
