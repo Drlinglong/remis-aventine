@@ -1,0 +1,13 @@
+{
+  "id": "decision-qa-v1",
+  "sha256": "c826c3e8c6e1dc4f525ffad08a6f2ab93d10ab41f6881a39772f86ba3274342e",
+  "case_count": 56,
+  "gold_status": "agent_authored_provisional_not_independent_human_gold",
+  "counts": {
+    "clean": 25,
+    "issue": 27,
+    "insufficient": 4
+  },
+  "private_exam": "benchmark_data/decision-qa-v1/exam.json",
+  "publication_policy": "Keep exam, gold, prompts and raw responses local; aggregate only."
+}
