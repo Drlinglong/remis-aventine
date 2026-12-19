@@ -234,3 +234,4 @@ benchmark_results/
 .pytest-basetemp/
 .pytest-basetemp-*/
 
+.gstack/
