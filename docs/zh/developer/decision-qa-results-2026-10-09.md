@@ -100,10 +100,10 @@ Solar两款在这套协议中的漏检较多，普通版另有明显延迟和超
 ## 本地文件
 
 - 方法与命令：[decision-qa-benchmark-v1.md](decision-qa-benchmark-v1.md)
-- 可读题面及暂定答案：[exam-review.md](J:/remis-aventine/benchmark_data/decision-qa-v1/exam-review.md)
-- 完整统计：[report.md](J:/remis-aventine/benchmark_results/decision-qa-v1-prompt2-20261009/report.md)
-- 逐题判断：[item-review.md](J:/remis-aventine/benchmark_results/decision-qa-v1-prompt2-20261009/item-review.md)
-- 原始证据：[checkpoint.json](J:/remis-aventine/benchmark_results/decision-qa-v1-prompt2-20261009/checkpoint.json)
+- 可读题面及暂定答案：`benchmark_data/decision-qa-v1/exam-review.md`
+- 完整统计：`benchmark_results/decision-qa-v1-prompt2-20261009/report.md`
+- 逐题判断：`benchmark_results/decision-qa-v1-prompt2-20261009/item-review.md`
+- 原始证据：`benchmark_results/decision-qa-v1-prompt2-20261009/checkpoint.json`
 
 原始数据在Git忽略目录；仅方法、manifest、运行器、测试和本聚合报告可供版本管理。
 本轮未提交、推送或发布。
