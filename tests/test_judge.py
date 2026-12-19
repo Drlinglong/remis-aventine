@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import hashlib
 import json
 import urllib.error
 from io import BytesIO
@@ -568,7 +569,7 @@ def test_openrouter_gemini_uses_medium_reasoning_schema_and_exact_cost() -> None
         "canonical_model": "google/gemini-3.7-flash-20260813",
         "response_model": "google/gemini-3.7-flash-20260813",
         "routed_provider": "Google Vertex",
-        "prompt_revision": "translation-judge-v2",
+        "prompt_revision": "translation-judge-v3",
         "calibration_revision": "multilingual-48-v1",
     }
     assert usage == {
@@ -1011,3 +1012,32 @@ def test_soft_pairwise_language_scope():
     assert "neither even if one is less bad" in soft
     assert "If evidence is insufficient to judge, use uncertain" in soft
     assert "If both meet it" in soft
+
+
+def test_system_prompts_are_pinned_to_the_prompt_revision() -> None:
+    from remis_aventine.judge import PROMPT_REVISION, SOFT_PAIRWISE_PROMPT, SYSTEM_PROMPT
+
+    digest = hashlib.sha256(f"{SYSTEM_PROMPT}\0{SOFT_PAIRWISE_PROMPT}".encode()).hexdigest()
+    # Changing either prompt requires a new revision, so old checkpoints cannot be resumed.
+    assert (PROMPT_REVISION, digest) == (
+        "translation-judge-v3",
+        "4304a6c31b8c111f9c6514b24f68df57866ee4a76e6e5819415bb97cff87beb2",
+    )
+
+
+def test_resume_rejects_judgments_from_the_previous_prompt_revision(tmp_path) -> None:
+    fixture = {"schema_version": 1, "id": "pack-v1", "suite": "mixed", "cases": [_case("one")]}
+    input_path = tmp_path / "input.json"
+    prior_path = tmp_path / "prior.json"
+    input_path.write_text(json.dumps(fixture), encoding="utf-8")
+    previous = _CountingAttemptJudge()
+    previous.prompt_revision = "translation-judge-v2"
+    run_judge_pack(input_path, prior_path, previous, workers=1)
+
+    current = _CountingAttemptJudge()
+    current.prompt_revision = DeepSeekJudge.prompt_revision
+    with pytest.raises(JudgeRunError, match="configuration fingerprint"):
+        run_judge_pack(
+            input_path, tmp_path / "resumed.json", current, workers=1, resume_from=prior_path
+        )
+    assert current.calls == []
