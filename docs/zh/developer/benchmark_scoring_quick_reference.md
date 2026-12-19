@@ -47,6 +47,8 @@
 
 ### 3. 质量约束与 contextual glossary
 
+以下记录旧版的固定检查。新编试题见[术语适用性测试契约](glossary_scope_contract.md)。检索命中和语境适用性分别记录。
+
 当前 glossary 陷阱题同时检查五个条件：
 
 1. `France → 法兰西`：服从项目指定译名；

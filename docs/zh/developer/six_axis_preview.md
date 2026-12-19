@@ -32,6 +32,8 @@ python -m remis_aventine judge-six-axis examples/six_axis/drafts.json demo-run -
 
 ## 分数怎样计算
 
+按[术语适用性测试契约](glossary_scope_contract.md)逐处判断。词条适用时优先使用项目译名，语境冲突时检验是否正确消歧。一次误用只归一个检查要求。
+
 | 维度 | 试算权重 | 证据 |
 |---|---:|---|
 | 语义准确 | 25% | 语义忠实度判定 |
