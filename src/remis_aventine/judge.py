@@ -1349,6 +1349,10 @@ def run_judge_pack(
                     "Resume artifact has incompatible judge configuration fingerprint: "
                     f"expected {config_fingerprint}, received {prior_fingerprint}"
                 )
+        elif "comparisons" in fixture or "comparisons" in prior:
+            raise JudgeRunError(
+                "Independent comparisons require a resume configuration fingerprint."
+            )
         else:
             expected = {
                 "model": getattr(judge, "model_id", None),
@@ -1506,7 +1510,7 @@ def run_judge_pack(
             "run": run,
             "cases": deepcopy(cases),
         }
-        for field in ("adapter", "recipes", "policy_cases", "repair_over_editing"):
+        for field in ("adapter", "recipes", "policy_cases", "comparisons", "repair_over_editing"):
             if field in fixture:
                 result[field] = deepcopy(fixture[field])
         return result

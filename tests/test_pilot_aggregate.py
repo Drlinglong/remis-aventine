@@ -355,6 +355,7 @@ def test_duplicate_recipe_and_pairwise_report_failures(tmp_path: Path) -> None:
     ("change", "message"),
     [
         ({"suite": "other"}, "Not a Remis"),
+        ({"schema_version": 2}, "requires legacy v1"),
         (
             {"recipes": {"left": {"id": "unknown"}, "right": {"id": "recipe.b"}}},
             "unknown tournament recipe",

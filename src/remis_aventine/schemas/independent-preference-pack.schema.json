@@ -1,0 +1,154 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://drlinglong.github.io/Remis/aventine/schemas/independent-preference-pack.schema.json",
+  "title": "Aventine independent preference pack",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version", "protocol", "sha256", "exam_sha256", "plan_sha256",
+    "candidate_identities", "selection", "occurrences", "soft_judge_cases",
+    "structural_review_queue", "counts"
+  ],
+  "properties": {
+    "schema_version": {"type": "integer", "const": 1},
+    "protocol": {"const": "aventine-independent-preference-v1"},
+    "sha256": {"$ref": "#/$defs/digest"},
+    "exam_sha256": {"$ref": "#/$defs/digest"},
+    "plan_sha256": {"$ref": "#/$defs/digest"},
+    "candidate_identities": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["candidate_a", "candidate_b"],
+      "properties": {
+        "candidate_a": {"$ref": "#/$defs/identity"},
+        "candidate_b": {"$ref": "#/$defs/identity"}
+      }
+    },
+    "selection": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["per_direction", "seed"],
+      "properties": {
+        "per_direction": {"type": ["integer", "null"], "minimum": 1},
+        "seed": {"type": "integer"}
+      }
+    },
+    "occurrences": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/occurrence"}},
+    "soft_judge_cases": {"type": "array", "items": {"$ref": "#/$defs/softCase"}},
+    "structural_review_queue": {"type": "array", "items": {"$ref": "#/$defs/structuralReview"}},
+    "counts": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["total", "soft_planned", "soft_judge", "soft_missing", "structural_review"],
+      "properties": {
+        "total": {"$ref": "#/$defs/count"},
+        "soft_planned": {"$ref": "#/$defs/count"},
+        "soft_judge": {"$ref": "#/$defs/count"},
+        "soft_missing": {"$ref": "#/$defs/count"},
+        "structural_review": {"$ref": "#/$defs/count"}
+      }
+    }
+  },
+  "$defs": {
+    "digest": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "count": {"type": "integer", "minimum": 0},
+    "text": {"type": "string", "pattern": "\\S"},
+    "route": {"enum": ["pass", "hard_fail", "structural_judges", "missing"]},
+    "stage": {"enum": ["translation", "repair"]},
+    "missingReason": {
+      "enum": [
+        null, "missing_job", "execution_failure", "missing_item", "missing_output",
+        "empty_output", "unalignable_output"
+      ]
+    },
+    "identity": {
+      "type": "object",
+      "required": ["model_family"],
+      "properties": {"model_family": {"$ref": "#/$defs/text"}}
+    },
+    "occurrence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id", "task_id", "item_id", "job_id", "direction", "origin", "stage", "repeat",
+        "left_route", "right_route", "selected", "missing_reason",
+        "left_missing_reason", "right_missing_reason"
+      ],
+      "properties": {
+        "id": {"$ref": "#/$defs/text"},
+        "task_id": {"$ref": "#/$defs/text"},
+        "item_id": {"$ref": "#/$defs/text"},
+        "job_id": {"$ref": "#/$defs/text"},
+        "direction": {"$ref": "#/$defs/text"},
+        "origin": {"$ref": "#/$defs/text"},
+        "stage": {"$ref": "#/$defs/stage"},
+        "repeat": {"type": "integer", "minimum": 1},
+        "left_route": {"$ref": "#/$defs/route"},
+        "right_route": {"$ref": "#/$defs/route"},
+        "left_from_batch": {"const": true},
+        "right_from_batch": {"const": true},
+        "selected": {"type": "boolean"},
+        "missing_reason": {
+          "anyOf": [{"$ref": "#/$defs/missingReason"}, {"const": "multiple_missing_reasons"}]
+        },
+        "left_missing_reason": {"$ref": "#/$defs/missingReason"},
+        "right_missing_reason": {"$ref": "#/$defs/missingReason"}
+      }
+    },
+    "softCase": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id", "item_id", "job_id", "evaluation_mode", "evaluation_scope", "stratum",
+        "candidate_families", "input"
+      ],
+      "properties": {
+        "id": {"$ref": "#/$defs/text"},
+        "item_id": {"$ref": "#/$defs/text"},
+        "job_id": {"$ref": "#/$defs/text"},
+        "evaluation_mode": {"const": "pairwise"},
+        "evaluation_scope": {"const": "language-v1"},
+        "stratum": {"$ref": "#/$defs/text"},
+        "candidate_families": {
+          "type": "array", "minItems": 2, "maxItems": 2, "items": {"$ref": "#/$defs/text"}
+        },
+        "input": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "language_pair", "task_mode", "source", "reference", "context",
+            "candidate_a", "candidate_b"
+          ],
+          "properties": {
+            "language_pair": {"$ref": "#/$defs/text"},
+            "task_mode": {"$ref": "#/$defs/stage"},
+            "source": {"$ref": "#/$defs/text"},
+            "reference": {"type": ["string", "null"]},
+            "context": {"type": "string"},
+            "candidate_a": {"$ref": "#/$defs/text"},
+            "candidate_b": {"$ref": "#/$defs/text"}
+          }
+        }
+      }
+    },
+    "structuralReview": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id", "direction", "source", "candidate_a", "candidate_b", "left_route",
+        "right_route", "left_review_queue", "right_review_queue"
+      ],
+      "properties": {
+        "id": {"$ref": "#/$defs/text"},
+        "direction": {"$ref": "#/$defs/text"},
+        "source": {"$ref": "#/$defs/text"},
+        "candidate_a": {"anyOf": [{"$ref": "#/$defs/text"}, {"type": "null"}]},
+        "candidate_b": {"anyOf": [{"$ref": "#/$defs/text"}, {"type": "null"}]},
+        "left_route": {"$ref": "#/$defs/route"},
+        "right_route": {"$ref": "#/$defs/route"},
+        "left_review_queue": {"type": "array", "items": {"type": "object"}},
+        "right_review_queue": {"type": "array", "items": {"type": "object"}}
+      }
+    }
+  }
+}

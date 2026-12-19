@@ -141,3 +141,12 @@ def test_rejects_judge_report_bound_to_different_candidates() -> None:
 
     with pytest.raises(V03AggregateError, match="different cases"):
         build_v03_leaderboard([left, right], [match])
+
+
+def test_rejects_independent_evidence_in_historical_leaderboard() -> None:
+    left = _run("left", "family-left")
+    right = _run("right", "family-right")
+    match = _match(left, right)
+    match["pack"]["protocol"] = "aventine-independent-preference-v1"
+    with pytest.raises(V03AggregateError, match="requires v0.3"):
+        build_v03_leaderboard([left, right], [match])

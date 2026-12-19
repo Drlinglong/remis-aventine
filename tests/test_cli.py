@@ -245,11 +245,18 @@ def test_build_remis_pairwise_pack_cli(monkeypatch, tmp_path, capsys) -> None:
     monkeypatch.setattr(
         cli,
         "build_remis_pairwise_pack",
-        lambda *_args: {"cases": [{"id": "soft"}], "policy_cases": [{"id": "hard"}]},
+        lambda *_args, **_kwargs: {"cases": [{"id": "soft"}], "policy_cases": [{"id": "hard"}]},
     )
 
     exit_code = main(
-        ["build-remis-pairwise-pack", "left.json", "right.json", str(output), "--json"]
+        [
+            "build-remis-pairwise-pack",
+            "left.json",
+            "right.json",
+            str(output),
+            "--legacy-hard-veto",
+            "--json",
+        ]
     )
 
     payload = json.loads(capsys.readouterr().out)
@@ -1068,11 +1075,12 @@ def test_integrated_reporting_commands_emit_readable_text(monkeypatch, tmp_path,
     monkeypatch.setattr(
         cli,
         "build_remis_pairwise_pack",
-        lambda *_args: {"cases": [{}, {}], "policy_cases": [{}]},
+        lambda *_args, **_kwargs: {"cases": [{}, {}], "comparisons": [{}, {}, {}]},
     )
     assert (
         cli._build_remis_pairwise(
             SimpleNamespace(
+                legacy_hard_veto=False,
                 left=Path("left.json"),
                 right=Path("right.json"),
                 output=tmp_path / "pairwise.json",

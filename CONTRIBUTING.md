@@ -16,7 +16,8 @@ python -m build
 ## Contribution rules
 
 - Keep the core provider-neutral and project-neutral.
-- Preserve the hard-validator veto boundary.
+- Preserve hard checks for delivery. In the [independent preference protocol](docs/zh/developer/vision_and_workflow.md#软偏好与硬格式的设计契约),
+  format failures and pending reviews must leave planned language comparisons intact.
 - Add or update tests for schema, aggregation, parser, and policy changes.
 - Treat judge output as untrusted structured input.
 - Do not add external benchmark corpora, model weights, generated benchmark results, or secrets.

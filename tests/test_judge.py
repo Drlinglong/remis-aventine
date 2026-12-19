@@ -320,7 +320,8 @@ def test_run_judge_pack_adds_aces_swap_and_cost(tmp_path) -> None:
     assert set(summary["partition_metrics"]) == {"calibration", "holdout"}
 
 
-def test_run_judge_pack_supports_goldless_operational_pairwise(tmp_path) -> None:
+@pytest.mark.parametrize("independent", [False, True])
+def test_run_judge_pack_supports_goldless_operational_pairwise(tmp_path, independent) -> None:
     fixture = {
         "schema_version": 1,
         "id": "remis-pairwise-v1",
@@ -338,13 +339,26 @@ def test_run_judge_pack_supports_goldless_operational_pairwise(tmp_path) -> None
             }
         ],
     }
+    if independent:
+        fixture.pop("policy_cases")
+        fixture["id"] = "remis-pairwise-v2-test"
+        fixture["comparisons"] = [{"id": "repair"}, {"id": "no-output"}]
     input_path = tmp_path / "input.json"
     input_path.write_text(json.dumps(fixture), encoding="utf-8")
 
-    result = run_judge_pack(input_path, tmp_path / "output.json", _FakeJudge(), max_calls=2)
+    output_path = tmp_path / "output.json"
+    result = run_judge_pack(input_path, output_path, _FakeJudge(), max_calls=2)
 
     assert result["run"]["planned_call_count"] == 2
     assert result["recipes"] == fixture["recipes"]
+    if independent:
+        assert result["comparisons"] == fixture["comparisons"]
+        result["run"].pop("config_fingerprint")
+        output_path.write_text(json.dumps(result), encoding="utf-8")
+        with pytest.raises(JudgeRunError, match="fingerprint"):
+            run_judge_pack(
+                input_path, tmp_path / "retry.json", _FakeJudge(), resume_from=output_path
+            )
     assert result["cases"][0]["judge_output"]["evaluation"]["mode"] == "pairwise"
 
 

@@ -2,7 +2,8 @@
 
 ## 一句话定义
 
-Aventine 是一个面向开发者和研究人员的、可复现的 translation recipe/pipeline 评测工具。
+Aventine 是面向玩家、Mod 作者和汉化组的游戏本地化榜单。它用可复现的评测帮助团队
+选择翻译配方，比较语言表现、格式可靠性与交付成本。
 
 它评测的不是一个孤立的模型名称，而是一整套可以复现的翻译配方：
 
@@ -33,15 +34,76 @@ adapter，但 Aventine 的 core 不应永久绑定 Paradox 游戏格式。
 
 ## 目标用户
 
-近期用户不是普通翻译软件用户，而是：
+用户首先可以在[公开榜单](https://drlinglong.github.io/remis-aventine/)上按游戏需求、语言方向
+和预算选择候选配方。下一步希望让汉化组带少量项目文本试译。即使没有参考译文，
+第一份报告也应让人看懂哪一稿语言更好、哪些条目无法直接交付，以及还缺什么证据。
+区分榜单已有证据和本项目实测，避免把榜单排名当作新项目的测试结果。
+
+底层工具也面向以下使用者。
 
 - 维护本地或私有翻译 pipeline 的开发者；
 - 比较 prompt、模型、repair 和后处理策略的研究人员；
 - 需要为领域术语、结构安全和回归测试建立 frozen suite 的工具作者；
 - 希望在自己的硬件上运行 judge 或 xCOMET 的本地模型使用者。
 
-因此，近期产品形态是 CLI、JSON/JSONL artifact、Markdown/JSON report 和 CI integration。
-图形页面不在 V0 范围内。
+项目评测结果按版本留存，便于从报告追到具体译文和判定。其他领域可通过适配器扩展。
+
+## 软偏好与硬格式的设计契约
+
+**适用范围**　Remis 成对比较 v2 和多语言独立评测包 v1 已按以下规则分开送审和统计。
+[v0.3 协议](evaluation_protocol_v0_3.md)和[固定锚点赛制](../../zh-en-fixed-anchor-panel-20260925.md)
+保留原口径。历史记录缺少的语言票标为缺测，不能用硬判决补票。
+
+团队可以让擅长文风的模型初译，再让成本较低的模型修格式。要判断这样做是否划算，
+必须看得见格式出错的初稿写得怎样，修复后又保住了多少原意和语气。
+
+1. **先确定软评范围。** 全评时纳入全部译文。若按预算抽样，先固定题目、对手、方向和
+   稿件阶段。范围内凡有可对应原文的译文都进入软评，含单方或双方硬失败、结构待复核、
+   被整批拒收或未写回的译文。硬结果不得改变配对、替换样本或取消送审。
+2. **独立判断语言。** 裁判只看匿名译文和必要的任务资料，不看硬判决、错误码或交付状态。
+   忽略仅修格式就会消失的缺陷。修好标签后仍存在的主客颠倒、漏译或语气错误照常评价。
+   双方硬失败也可以分出语言胜负。只有两份译文本身都需要实质性重译时才判语言双败。
+   软分只取语言证据，不乘硬通过率，不根据格式错误折扣。综合分的权重只在分项计算完后应用。
+3. **保留缺口。** 无返回、无法可靠对齐、证据不足或裁判失败时分别记录原因，保留原定比较位置。
+   报告计划数、实际送审数、已决数和未决原因。缺票不记负、平或双败，有译文但写得差仍要判。
+4. **单独验收每一版稿件。** 硬失败阻止该稿直接交付，软胜不能解除阻断。保留初稿，
+   对修复稿重新校验，另记语言变化。修复成功不能回填初稿成绩。分别报告逐条通过、
+   批次接收和文件写回，避免把同批受牵连的条目算作新的翻译错误。
+
+**验收例**　固定两份译文和同一组语言票，只切换校验器版本。即使一方从硬失败变成通过，
+软评配对、分母和得分都应保持不变。若改动的是译文本身，保留前后两份证据，再判断语言有无变化。
+
+### 离线检查与报告
+
+**Remis 成对比较**　用 `build-remis-pairwise-pack` 读取两份已转换的 Remis 结果。
+默认生成 v2 包。每案比较一次语言，换序复核。两边的数组都与原文等长时，
+只比较同一位置均有译文的条目，报告注明比较范围和双方缺项。数量不符时不能猜测错位位置。
+用 `report-remis-pairwise` 查看 JSON 和 Markdown。旧包仍可读，重现旧版试赛才加
+`--legacy-hard-veto`。先看新包的送审量，再确定裁判预算。
+
+**多语言考卷**　准备同一执行计划下两份已完成的结果，指定新的输出文件。
+下列命令只在本地整理证据。预览里尚未送审的偏好分为 `null`。
+
+```bash
+aventine build-preference-pack exam.json left.json right.json pairs.json --seed 7 --per-direction 20
+aventine report-preference pairs.json preview.json --json
+```
+
+省略 `--per-direction` 即全评。设置后按方向和初译、修复阶段分别限定数量，先从执行计划抽样，
+再对齐两份结果。若收集器没有留下逐条校验结果，仍可从按原顺序、完整等长的 `outputs`
+数组取回译文，记录来源。无法确定位置时保留缺口。没有逐条硬判据时，格式一栏记为缺测。
+
+有裁判结果时可独立追加任一份报告。语言裁判消费 `soft_judge_cases`，结构裁判消费
+`build_structural_cases(pack)`。两者复用现有双裁判 Python 接口，见
+[不调用模型的完整示例](../../../tests/test_preference_report.py)。只接收与输入案例匹配的完整报告。
+
+```bash
+aventine report-preference pairs.json report.json --soft-report soft.json --structural-report structural.json
+```
+
+语言偏好按已决数计算，胜得 1，平得 0.5，负或语言双败得 0。语言覆盖率用已决数除以计划数。
+硬通过率用通过数除以已确定通过或失败的条数，另报硬校验覆盖率。分母为零时不填分。
+这些数值只说明对应阶段的表现。整批接收、文件写回和修复成本仍需各自的生产记录。
 
 ## 核心原则
 
@@ -50,10 +112,10 @@ adapter，但 Aventine 的 core 不应永久绑定 Paradox 游戏格式。
 相同模型在不同 prompt、上下文、采样参数、repair 策略和 validator 配置下可能表现完全不同。
 排行榜条目的主键必须最终指向一个可复现 recipe manifest，而不只是 `model_name`。
 
-### 2. Hard validator 拥有 veto 权
+### 2. 硬校验只否决当前稿件的直接交付
 
-如果启用了 hard validators，并且某个候选 `hard_pass=false`，该候选不能击败
-`hard_pass=true` 的候选。LLM judge 无权覆盖这个决定。
+若启用了硬校验，`hard_pass=false` 的译文仍可赢得软偏好比较。交付时必须满足项目硬约束，
+硬项待复核时不能当作已通过。硬通过也不能替代语言质量判断。
 
 当 validator 被禁用时，Aventine 可以评测普通翻译文本；这属于明确记录的 recipe policy，
 不能在运行时悄悄关闭。
@@ -65,7 +127,7 @@ Hard validators 负责可确定的安全约束，例如：
 - 项目定义的 glossary hard violation；
 - 其他可以用确定性程序判断的格式安全问题。
 
-### 3. LLM judge 只负责软质量
+### 3. 软偏好裁判只负责语言质量
 
 Judge 主要评价：
 
@@ -103,22 +165,21 @@ LLM judge 的结果永远不能伪装成人类金标。
 - latency、execution failure 和 parse failure；
 - Python、OS、硬件等必要环境信息。
 
-## 核心工作流
+## 下一版核心工作流
 
 ```mermaid
 flowchart TD
     R["Recipe manifest"] --> A["Recipe adapter"]
     S["Frozen suite / project samples"] --> A
-    A --> O["Candidate outputs + execution metadata"]
-    O --> H{"Hard validators enabled?"}
-    H -->|"Yes"| V{"Hard pass?"}
-    H -->|"No"| M["Automatic metrics"]
-    V -->|"No"| F["Ineligible / hard failure"]
-    V -->|"Yes"| M
-    M --> J["Calibrated structured judge"]
+    A --> O["Drafts and revisions with execution metadata"]
+    O --> H["Hard checks and delivery status per stage"]
+    O --> J["Blind language comparison"]
+    S --> J
+    O --> M["Optional automatic metrics"]
     C["MQM / ACES calibration profiles"] --> J
-    J --> G["Aggregation and policy checks"]
-    F --> G
+    J --> G["Separate scores, coverage and delivery outcomes"]
+    H --> G
+    M --> G
     G --> P["Versioned JSON result + report"]
 ```
 
@@ -155,16 +216,8 @@ Aventine 不复制这些模块的平行版本，而是在兼容层消费其 arti
 
 ### 阶段 3：确定性校验
 
-Validators 在 judge 之前执行。结果至少包含 `enabled`、`passed` 和结构化 findings。
-
-禁止出现以下逻辑：
-
-```text
-hard_pass=false + judge prefers candidate => candidate wins
-```
-
-唯一需要单独定义 winner policy 的情况是两边都 hard fail；此时默认应报告“两边均不合格”，
-而不是制造一个看似合格的冠军。
+校验结果至少包含 `enabled`、`passed` 和结构化 findings。校验可以先执行，软评不依赖其结论。
+两边都硬失败时，报告两份原稿均无法直接交付，同时保留独立的语言判决。
 
 ### 阶段 4：自动 metric 与 calibrated judge
 
@@ -178,11 +231,12 @@ Judge calibration profile 应记录：
 - JSON parse failure；
 - category confusion；
 - position bias / swap consistency；
-- 与 hard validators 的 contradiction count。
+- 格式缺陷是否干扰语言判决的对照结果。软胜且硬失败本身不构成裁判错误。
 
 ### 阶段 5：聚合与报告
 
-聚合层执行 winner eligibility、失败传播和指标汇总。报告应允许读者回答：
+聚合层分别汇总软偏好、硬通过、覆盖率和交付结果。比较初译、自动修复和另一模型修复时，
+复用相同初稿，记录修复触发条件、修复者版本、救回与改坏、增量耗时和费用。报告应允许读者回答：
 
 - 哪个 recipe 更可靠，而不只是平均分更高；
 - 严重错误主要来自哪些 phenomenon；
@@ -210,8 +264,7 @@ Judge calibration profile 应记录：
 
 使用 Remis frozen benchmark 的真实模型输出测试 translation/repair recipe。
 
-核心指标包括 hard-validator contradiction、critical/terminology/style 错误、repair over-editing、
-pairwise winner 和 judge confidence distribution。
+核心指标包括硬通过率、严重语义错误、术语和文风问题、修复过度改写、语言偏好和裁判置信度分布。
 
 ## 仓库与数据边界
 
@@ -263,7 +316,7 @@ tests/                   # model-free unit tests
 docs/zh/developer/       # Chinese developer documentation
 ```
 
-## 实施阶段
+## 历史实施记录
 
 1. **V0**：CLI、recipe/run/judge schema、fake fixtures、summary metrics、Remis result adapter，
    不下载大数据。首批零件已经落地；尚缺 Aventine-native runner/aggregator。
